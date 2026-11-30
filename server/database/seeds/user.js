@@ -22,6 +22,7 @@ export async function seed(knex) {
         '[{"name":"Instagram","link":"instagram.com/jullian.bublitz/"},{"name":"Github","link":"github.com/proncrat"}]',
     },
     {
+      id: 2,
       level: 0,
       link_id: '7t5tsLklaSRZP9wjfUXsZCZjmiFOOeHD',
       name: 'Jean',
@@ -32,6 +33,7 @@ export async function seed(knex) {
       bg: '/images/lock.png',
     },
     {
+      id: 3,
       level: 25,
       link_id: null,
       name: 'Goth',
@@ -42,4 +44,12 @@ export async function seed(knex) {
       peer_id: '386c2df7-1959-4b56-bba7-956fcd1b2986',
     },
   ])
+
+  // Rows above use explicit ids, so on Postgres move the id sequence past them;
+  // otherwise the next default id (a re-run or a signup) collides on profiledata_pkey.
+  if (knex.client.config.client === 'postgresql') {
+    await knex.raw(
+      "SELECT setval(pg_get_serial_sequence('profiledata', 'id'), (SELECT MAX(id) FROM profiledata))",
+    )
+  }
 }
