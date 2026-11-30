@@ -71,11 +71,6 @@ export function Messagebox() {
 
   const { handleChildAction } = useNthParent()
 
-  const test_data = {
-    name: 'bro',
-    userId: 'rztLnolAoFGAaevREVdZcUgsv7GXVlEq',
-  }
-
   //CLAUDE BETTER THEN GOGGLE
 
   // inside your component
@@ -124,8 +119,13 @@ export function Messagebox() {
         )}
 
         <button
-          onClick={() => handleChildAction({ name: 'test', userId: '...' })}
-          className="cursor-pointer ml-2 shrink-0"
+          onClick={() => {
+            const other = others[0]
+            if (!other) return
+            handleChildAction({ name: other.name, userId: other.link_id })
+          }}
+          disabled={!others[0]}
+          className="cursor-pointer ml-2 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <FaPhone className="hover:fill-gray-500" size={'20px'} />
         </button>

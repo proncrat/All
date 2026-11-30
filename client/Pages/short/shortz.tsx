@@ -190,7 +190,7 @@ export function Shortz({
           ref={volBox}
           onClick={(e) => e.stopPropagation()}
           title="Scroll to change volume"
-          className="group/vol absolute left-3 top-3 flex items-center rounded-full bg-black/50 p-1 backdrop-blur-sm transition-all duration-200 hover:gap-2 hover:pr-3 focus-within:gap-2 focus-within:pr-3"
+          className="group/vol absolute left-3 top-3 flex items-center rounded-full bg-black/50 p-1 backdrop-blur-sm transition-all duration-200 hover:gap-2 hover:pr-3 has-[input:focus-visible]:gap-2 has-[input:focus-visible]:pr-3"
         >
           <button
             type="button"
@@ -214,14 +214,14 @@ export function Shortz({
               setVolume(Number(e.target.value))
               setMuted(false)
             }}
-            className="w-0 cursor-pointer accent-white opacity-0 transition-all duration-200 group-hover/vol:w-20 group-hover/vol:opacity-100 focus:w-20 focus:opacity-100"
+            className="m-0 w-0 cursor-pointer accent-white opacity-0 transition-all duration-200 group-hover/vol:w-20 group-hover/vol:opacity-100 focus-visible:w-20 focus-visible:opacity-100"
           />
         </div>
 
         {/* Play / pause pop */}
         <div
           key={animKey}
-          className="pointer-events-none absolute left-1/2 top-1/2 flex h-[72px] w-[72px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 transition-opacity duration-300"
+          className="pointer-events-none absolute inset-0 m-auto flex h-[72px] w-[72px] items-center justify-center rounded-full bg-black/55 transition-opacity duration-300"
           style={{
             opacity: showOverlay ? 1 : 0,
             animation: showOverlay ? 'vpp-pop 0.4s ease' : 'none',
@@ -321,9 +321,9 @@ export function Shortz({
 
         <style>{`
           @keyframes vpp-pop {
-            0%   { transform: translate(-50%, -50%) scale(0.7); opacity: 0; }
-            40%  { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
-            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            0%   { transform: scale(0.7); opacity: 0; }
+            40%  { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
           }
         `}</style>
       </div>

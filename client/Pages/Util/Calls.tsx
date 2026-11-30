@@ -5,6 +5,7 @@ import { BiSolidMicrophone, BiSolidMicrophoneOff } from 'react-icons/bi'
 import { TbHeadphonesOff, TbHeadphones } from 'react-icons/tb'
 import { getSharedAudioContext } from './audioContext'
 import { TheBar } from './call/TheBar'
+import { useLocation } from 'react-router'
 
 export function CallingStuffs({ callrequest, callcleanup }) {
   //----------------WEb rtx logic----------------------------
@@ -373,120 +374,129 @@ export function CallingStuffs({ callrequest, callcleanup }) {
     await statusslop.mutateAsync({ status: currentStatus })
   }
 
-  //const states = ['', 'hidden']
-
-  const states = { true: '', false: 'hidden' }
+  // The component stays mounted everywhere so it can hear incoming calls and
+  // keep an active call alive; the panel itself only shows when it's relevant.
+  const { pathname } = useLocation()
+  const onComs = pathname === '/coms' || pathname.startsWith('/coms/')
+  const showPanel = onComs || incomingCall || inCall
 
   return (
-    <div className={`fixed z-5000 bottom-0 ${states[inCall]}`}>
-      <div className={`m-5 rounded-sm  ${statuses[currentStatus]} p-px `}>
-        <div className="rounded-sm bg-black p-1 w-[280px]">
-          <audio className="hidden" ref={ringtone}>
-            <source src="/audio/Over_the_Horizon.ogg" type="audio/ogg" />
-          </audio>
-          <audio ref={remoteAudioRef} autoPlay />
-          {/*<button onClick={() => changeStatus()}>CHANGEIT</button>*/}
-          {incomingCall && (
-            <div className="mb-3 flex justify-between border-b pb-2">
-              <p>{otherusername} calling</p>
-              <div className="flex gap-4">
-                <button onClick={AcceptCall}>✓</button>
-                <button onClick={DeclineCall}>X</button>
-              </div>
-            </div>
-          )}
+    <>
+      {/* audio lives outside the panel so hiding it never interrupts playback */}
+      <audio className="hidden" ref={ringtone}>
+        <source src="/audio/Over_the_Horizon.ogg" type="audio/ogg" />
+      </audio>
+      <audio ref={remoteAudioRef} autoPlay />
+      {showPanel && (
+        <div className="fixed z-5000 bottom-0">
+          <div className={`m-5 rounded-sm  ${statuses[currentStatus]} p-px `}>
+            <div className="rounded-sm bg-black p-1 w-[280px]">
+              {/*<button onClick={() => changeStatus()}>CHANGEIT</button>*/}
+              {incomingCall && (
+                <div className="mb-3 flex justify-between border-b pb-2">
+                  <p>{otherusername} calling</p>
+                  <div className="flex gap-4">
+                    <button onClick={AcceptCall}>✓</button>
+                    <button onClick={DeclineCall}>X</button>
+                  </div>
+                </div>
+              )}
 
-          {inCall && (
-            <div className="mb-3 flex justify-between border-b pb-2">
-              <div className="flex justify-between w-full pr-4">
-                <p>{otherusername}</p>
-                <p>{connectionStatus}</p>
-              </div>
-              <div className="flex gap-4">
-                <button onClick={HangUpCall}>X</button>
-              </div>
-            </div>
-          )}
+              {inCall && (
+                <div className="mb-3 flex justify-between border-b pb-2">
+                  <div className="flex justify-between w-full pr-4">
+                    <p>{otherusername}</p>
+                    <p>{connectionStatus}</p>
+                  </div>
+                  <div className="flex gap-4">
+                    <button onClick={HangUpCall}>X</button>
+                  </div>
+                </div>
+              )}
 
-          <div className="flex justify-between">
-            {popover && (
-              <div className=" absolute bottom-full border border-gray-700 bg-black rounded-sm p-2 w-40 h-20">
-                <p>Popover</p>
-                <select
-                  onChange={statusHandler}
-                  defaultValue={currentStatus}
-                  className="select"
-                >
-                  <option className="text-black bg-white" value="online">
-                    Online
-                  </option>
-                  <option className="text-black bg-white" value="idle">
-                    idle
-                  </option>
-                  <option className="text-black bg-white" value="donotdih">
-                    do not dihsturb
-                  </option>
-                  <option className="text-black bg-white" value="offline">
-                    Offline
-                  </option>
-                </select>
-              </div>
-            )}
-            <div
-              onClick={handleParentClick}
-              className="transition-all flex gap-3 w-full hover:bg-[#6363633b] cursor-pointer rounded-sm p-1"
-            >
-              <div className="relative">
-                {talkingbar1 && volume > 0 && (
-                  <div className="absolute border-3 border-green-500 h-full w-full rounded-full " />
+              <div className="flex justify-between">
+                {popover && (
+                  <div className=" absolute bottom-full border border-gray-700 bg-black rounded-sm p-2 w-40 h-20">
+                    <p>Popover</p>
+                    <select
+                      onChange={statusHandler}
+                      defaultValue={currentStatus}
+                      className="select"
+                    >
+                      <option className="text-black bg-white" value="online">
+                        Online
+                      </option>
+                      <option className="text-black bg-white" value="idle">
+                        idle
+                      </option>
+                      <option className="text-black bg-white" value="donotdih">
+                        do not dihsturb
+                      </option>
+                      <option className="text-black bg-white" value="offline">
+                        Offline
+                      </option>
+                    </select>
+                  </div>
                 )}
-                <img
-                  alt="img"
-                  className="rounded-full aspect-square w-10"
-                  src={session?.user.image}
-                />
+                <div
+                  onClick={handleParentClick}
+                  className="transition-all flex gap-3 w-full hover:bg-[#6363633b] cursor-pointer rounded-sm p-1"
+                >
+                  <div className="relative">
+                    {talkingbar1 && volume > 0 && (
+                      <div className="absolute border-3 border-green-500 h-full w-full rounded-full " />
+                    )}
+                    <img
+                      alt="img"
+                      className="rounded-full aspect-square w-10"
+                      src={session?.user.image}
+                    />
+                  </div>
+                  <div>
+                    <p className="select-none">{session?.user.username}</p>
+                    <p className="select-none text-gray-400 text-xs">
+                      doing thing
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  {mute ? (
+                    <button
+                      onClick={toggleMute}
+                      className="px-2 rounded-sm cursor-pointer hover:bg-[#6363633b] transition-all"
+                    >
+                      <BiSolidMicrophone size={'20px'} />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={toggleMute}
+                      className="bg-red-700 px-2 rounded-sm cursor-pointer"
+                    >
+                      <BiSolidMicrophoneOff size={'20px'} />
+                    </button>
+                  )}
+                  {deafen ? (
+                    <button
+                      onClick={toggleDeafen}
+                      className="px-2 rounded-sm cursor-pointer hover:bg-[#6363633b] transition-all"
+                    >
+                      <TbHeadphones size={'20px'} />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={toggleDeafen}
+                      className="bg-red-700 px-2 rounded-sm cursor-pointer"
+                    >
+                      <TbHeadphonesOff size={'20px'} />
+                    </button>
+                  )}
+                </div>
               </div>
-              <div>
-                <p className="select-none">{session?.user.username}</p>
-                <p className="select-none text-gray-400 text-xs">doing thing</p>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              {mute ? (
-                <button
-                  onClick={toggleMute}
-                  className="px-2 rounded-sm cursor-pointer hover:bg-[#6363633b] transition-all"
-                >
-                  <BiSolidMicrophone size={'20px'} />
-                </button>
-              ) : (
-                <button
-                  onClick={toggleMute}
-                  className="bg-red-700 px-2 rounded-sm cursor-pointer"
-                >
-                  <BiSolidMicrophoneOff size={'20px'} />
-                </button>
-              )}
-              {deafen ? (
-                <button
-                  onClick={toggleDeafen}
-                  className="px-2 rounded-sm cursor-pointer hover:bg-[#6363633b] transition-all"
-                >
-                  <TbHeadphones size={'20px'} />
-                </button>
-              ) : (
-                <button
-                  onClick={toggleDeafen}
-                  className="bg-red-700 px-2 rounded-sm cursor-pointer"
-                >
-                  <TbHeadphonesOff size={'20px'} />
-                </button>
-              )}
+              <TheBar isListening={isListening} />
             </div>
           </div>
-          <TheBar isListening={isListening} />
         </div>
-      </div>
-    </div>
+      )}
+    </>
   )
 }
