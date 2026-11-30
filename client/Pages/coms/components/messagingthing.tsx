@@ -5,7 +5,7 @@ import { ShownMessage } from './messages'
 import { FaPhone } from 'react-icons/fa6'
 import { Call } from './call'
 import { useFetchId } from '@/client/hooks/useId'
-import { useNthParent } from '../../Util/call/Context'
+import { useNthParent, useActiveCall } from '../../Util/call/Context'
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { FaChevronDown } from 'react-icons/fa'
 import { useMessageSocket } from '@/client/hooks/useMessageSocket'
@@ -59,8 +59,6 @@ export function Messagebox() {
 
   useMessageSocket(id)
 
-  const [callStatus, setcallStatus] = useState(false)
-
   const { data: leId, loading: leLoading, error: leError } = useFetchId()
 
   const userid = leId.userid
@@ -70,6 +68,11 @@ export function Messagebox() {
   const title = members ? chatTitle({ name: null, members: others }) : ''
 
   const { handleChildAction } = useNthParent()
+
+  // the active call is "this chat's" when the person on the other end is in it
+  const activeCall = useActiveCall()
+  const inThisCall =
+    !!activeCall?.inCall && others.some((m) => m.link_id === activeCall.otherID)
 
   //CLAUDE BETTER THEN GOGGLE
 
@@ -105,7 +108,7 @@ export function Messagebox() {
 
   return (
     <div className="flex flex-col h-full relative">
-      {callStatus && <Call callback={setcallStatus} />}
+      {inThisCall && <Call members={others} />}
       <div className="h-12 border-b border-zinc-800 flex items-center gap-3 p-2">
         <Link to="/coms" className="md:hidden" aria-label="Back to chats">
           <FaChevronLeft size={'20px'} />
@@ -124,19 +127,14 @@ export function Messagebox() {
             if (!other) return
             handleChildAction({ name: other.name, userId: other.link_id })
           }}
-          disabled={!others[0]}
+          disabled={!others[0] || !!activeCall?.inCall}
           className="cursor-pointer ml-2 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <FaPhone className="hover:fill-gray-500" size={'20px'} />
         </button>
 
         {id && members && (
-          <ChatMenu
-            chatId={id}
-            title={title}
-            members={members}
-            myId={userid}
-          />
+          <ChatMenu chatId={id} title={title} members={members} myId={userid} />
         )}
       </div>
 

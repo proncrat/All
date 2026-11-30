@@ -6,8 +6,9 @@ import { TbHeadphonesOff, TbHeadphones } from 'react-icons/tb'
 import { getSharedAudioContext } from './audioContext'
 import { TheBar } from './call/TheBar'
 import { useLocation } from 'react-router'
+import { ActiveCallContext } from './call/Context'
 
-export function CallingStuffs({ callrequest, callcleanup }) {
+export function CallingStuffs({ callrequest, callcleanup, children }) {
   //----------------WEb rtx logic----------------------------
 
   const ICE_SERVERS = {
@@ -21,6 +22,9 @@ export function CallingStuffs({ callrequest, callcleanup }) {
   const [otherusername, setotherusername] = useState('')
 
   const [otherID, setotherID] = useState('')
+  // the SSE handler is a stale closure, so it reads the current id from here
+  const otherIDRef = useRef('')
+  otherIDRef.current = otherID
 
   const [initialsdp, setinitialsdp] = useState('')
   const [responsesdp, setresponsesdp] = useState('')
@@ -30,7 +34,6 @@ export function CallingStuffs({ callrequest, callcleanup }) {
   const [offerSDP, setOfferSDP] = useState('')
   const [answerSDP, setAnswerSDP] = useState('')
   const [remoteInput, setRemoteInput] = useState('')
-  const [camOn, setCamOn] = useState(true)
   const [error, setError] = useState('')
 
   const pcRef = useRef(null)
@@ -39,6 +42,20 @@ export function CallingStuffs({ callrequest, callcleanup }) {
   const remoteVideoRef = useRef(null)
 
   const remoteAudioRef = useRef(null)
+
+  //----------------camera / screen share----------------
+  // Every call gets two video slots up front (slot 0 = camera, slot 1 = screen),
+  // so turning either on/off is just replaceTrack, with no renegotiation.
+  const camTxRef = useRef<RTCRtpTransceiver | null>(null)
+  const screenTxRef = useRef<RTCRtpTransceiver | null>(null)
+  const camTrackRef = useRef<MediaStreamTrack | null>(null)
+  const screenTrackRef = useRef<MediaStreamTrack | null>(null)
+  const [localCam, setLocalCam] = useState<MediaStream | null>(null)
+  const [localScreen, setLocalScreen] = useState<MediaStream | null>(null)
+  const [remoteCam, setRemoteCam] = useState<MediaStream | null>(null)
+  const [remoteScreen, setRemoteScreen] = useState<MediaStream | null>(null)
+  // what the other side says it's sending (an empty slot still has a track)
+  const [remoteMedia, setRemoteMedia] = useState({ cam: false, screen: false })
 
   const cleanup = useCallback(() => {
     if (pcRef.current) {
@@ -49,6 +66,17 @@ export function CallingStuffs({ callrequest, callcleanup }) {
       localStreamRef.current.getTracks().forEach((t) => t.stop())
       localStreamRef.current = null
     }
+    camTrackRef.current?.stop()
+    screenTrackRef.current?.stop()
+    camTrackRef.current = null
+    screenTrackRef.current = null
+    camTxRef.current = null
+    screenTxRef.current = null
+    setLocalCam(null)
+    setLocalScreen(null)
+    setRemoteCam(null)
+    setRemoteScreen(null)
+    setRemoteMedia({ cam: false, screen: false })
     if (localVideoRef.current) localVideoRef.current.srcObject = null
     if (remoteVideoRef.current) remoteVideoRef.current.srcObject = null
     setOfferSDP('')
@@ -78,31 +106,113 @@ export function CallingStuffs({ callrequest, callcleanup }) {
     return stream
   }
 
-  const buildPC = (stream) => {
+  const videoTransceivers = (pc: RTCPeerConnection) =>
+    pc.getTransceivers().filter((t) => t.receiver.track.kind === 'video')
+
+  // isCaller: the caller creates the video slots; the answerer gets them from the offer
+  const buildPC = (stream, isCaller = false) => {
     const pc = new RTCPeerConnection(ICE_SERVERS)
     pcRef.current = pc
 
     stream.getTracks().forEach((track) => pc.addTrack(track, stream))
 
-    //adds strem to ref
+    if (isCaller) {
+      camTxRef.current = pc.addTransceiver('video', { direction: 'sendrecv' })
+      screenTxRef.current = pc.addTransceiver('video', {
+        direction: 'sendrecv',
+      })
+    }
+
     pc.ontrack = (e) => {
-      if (remoteAudioRef.current && e.streams[0]) {
-        remoteAudioRef.current.srcObject = e.streams[0]
+      if (e.track.kind === 'audio') {
+        if (remoteAudioRef.current && e.streams[0]) {
+          remoteAudioRef.current.srcObject = e.streams[0]
+        }
+        return
       }
+      // slots keep the same order on both sides: 0 = camera, 1 = screen
+      const slot = videoTransceivers(pc).indexOf(e.transceiver)
+      const remote = new MediaStream([e.track])
+      if (slot === 0) setRemoteCam(remote)
+      else if (slot === 1) setRemoteScreen(remote)
     }
 
     pc.onconnectionstatechange = () => {
       letest()
+      // re-announce what we're sharing in case it was sent before they picked up
+      if (pc.connectionState === 'connected') sendMediaState()
     }
 
     return pc
+  }
+
+  // tell the other side which video slots actually have something in them
+  function sendMediaState() {
+    const target = otherIDRef.current
+    if (!target) return
+    sendCallRequest(target, undefined, 'media', session?.user.id, undefined, {
+      cam: !!camTrackRef.current,
+      screen: !!screenTrackRef.current,
+    }).catch(() => {})
+  }
+
+  async function stopCam() {
+    camTrackRef.current?.stop()
+    camTrackRef.current = null
+    setLocalCam(null)
+    await camTxRef.current?.sender.replaceTrack(null)
+    sendMediaState()
+  }
+
+  async function toggleCam() {
+    if (!camTxRef.current) return
+    if (camTrackRef.current) return stopCam()
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true })
+      const track = stream.getVideoTracks()[0]
+      track.onended = () => stopCam() // camera unplugged / permission revoked
+      camTrackRef.current = track
+      setLocalCam(stream)
+      await camTxRef.current.sender.replaceTrack(track)
+      sendMediaState()
+    } catch (e) {
+      console.error('Could not start camera:', e)
+    }
+  }
+
+  async function stopScreen() {
+    screenTrackRef.current?.stop()
+    screenTrackRef.current = null
+    setLocalScreen(null)
+    await screenTxRef.current?.sender.replaceTrack(null)
+    sendMediaState()
+  }
+
+  async function toggleScreen() {
+    if (!screenTxRef.current) return
+    if (screenTrackRef.current) return stopScreen()
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+      })
+      const track = stream.getVideoTracks()[0]
+      track.contentHint = 'detail' // keep text sharp
+      track.onended = () => stopScreen() // the browser's own "Stop sharing" button
+      screenTrackRef.current = track
+      setLocalScreen(stream)
+      await screenTxRef.current.sender.replaceTrack(track)
+      sendMediaState()
+    } catch (e) {
+      // the user cancelling the picker lands here too
+      console.error('Could not share screen:', e)
+    }
   }
 
   const startCall = async () => {
     setError('')
     try {
       const stream = await getMedia()
-      const pc = buildPC(stream)
+      const pc = buildPC(stream, true)
 
       // Gather all ICE candidates before sharing (trickle-less for simplicity)
       const offer = await pc.createOffer()
@@ -149,6 +259,12 @@ export function CallingStuffs({ callrequest, callcleanup }) {
       const pc = buildPC(stream)
 
       await pc.setRemoteDescription(new RTCSessionDescription(offer))
+      // pick up the caller's video slots and send on them too
+      const [cam, screen] = videoTransceivers(pc)
+      if (cam) cam.direction = 'sendrecv'
+      if (screen) screen.direction = 'sendrecv'
+      camTxRef.current = cam ?? null
+      screenTxRef.current = screen ?? null
       const answer = await pc.createAnswer()
       await pc.setLocalDescription(answer)
 
@@ -227,6 +343,10 @@ export function CallingStuffs({ callrequest, callcleanup }) {
 
   const [incomingCall, setincomingCall] = useState(false)
   const [inCall, setinCall] = useState(false)
+  const inCallRef = useRef(false)
+  inCallRef.current = inCall
+  // the other person hung up; the window stays open until we close it
+  const [otherLeft, setotherLeft] = useState(false)
 
   const ringtone = useRef(null)
 
@@ -257,6 +377,27 @@ export function CallingStuffs({ callrequest, callcleanup }) {
             ringtone.current.play()
             setincomingCall(true)
           }
+        } else if (data.order == 'media') {
+          if (data.userid && data.userid !== otherIDRef.current) return
+          setRemoteMedia({
+            cam: !!data.media?.cam,
+            screen: !!data.media?.screen,
+          })
+        } else if (data.order == 'hangup') {
+          // ignore hang-ups from anyone other than who we're talking to
+          if (data.userid && data.userid !== otherIDRef.current) return
+          ringtone.current?.pause()
+          setincomingCall(false)
+          if (inCallRef.current) {
+            // drop the connection but keep the window up, showing they left
+            cleanup()
+            setIsListening(false)
+            setconnectionStatus('Disconnected')
+            setotherLeft(true)
+          } else {
+            // they cancelled before we picked up
+            setotherID('')
+          }
         }
       }
     }
@@ -268,6 +409,7 @@ export function CallingStuffs({ callrequest, callcleanup }) {
   }, [seshpend, session])
 
   async function AcceptCall() {
+    setotherLeft(false)
     setconnectionStatus('Calling')
     setIsListening(true)
     ringtone.current.pause()
@@ -277,18 +419,38 @@ export function CallingStuffs({ callrequest, callcleanup }) {
     sendCallRequest(otherID, JSON.stringify(sdp), 'final')
   }
 
+  // tell the other side the call is over; they may be offline, which is fine
+  function sendHangUp(target: string) {
+    if (!target) return
+    sendCallRequest(target, undefined, 'hangup', session?.user.id).catch(
+      () => {},
+    )
+  }
+
   function DeclineCall() {
     ringtone.current.pause()
     setincomingCall(false)
+    sendHangUp(otherIDRef.current)
+    setotherID('')
   }
 
-  function HangUpCall() {
+  function endCallLocally() {
     setIsListening(false)
     setinCall(false)
+    setotherID('')
+    setotherLeft(false)
     cleanup()
   }
 
+  function HangUpCall() {
+    // no need to tell them if they already left
+    if (!otherLeft) sendHangUp(otherIDRef.current)
+    endCallLocally()
+  }
+
   async function SendCall(id) {
+    setotherID(id)
+    setotherLeft(false)
     setconnectionStatus('Calling')
     setIsListening(true)
     setinCall(true)
@@ -322,6 +484,7 @@ export function CallingStuffs({ callrequest, callcleanup }) {
     order?: string,
     userid?: string,
     username?: string,
+    media?: { cam: boolean; screen: boolean },
   ) {
     const data = {
       targetClientId: id,
@@ -331,6 +494,7 @@ export function CallingStuffs({ callrequest, callcleanup }) {
         username: username,
         order: order,
         offer: sdpthing,
+        media: media,
       },
     }
 
@@ -380,8 +544,31 @@ export function CallingStuffs({ callrequest, callcleanup }) {
   const onComs = pathname === '/coms' || pathname.startsWith('/coms/')
   const showPanel = onComs || incomingCall || inCall
 
+  const activeCall = {
+    inCall,
+    otherID, // auth id (link_id) of the person on the other end
+    otherName: otherusername,
+    connectionStatus,
+    otherLeft,
+    camOn: !!localCam,
+    screenOn: !!localScreen,
+    toggleCam,
+    toggleScreen,
+    localCam,
+    localScreen,
+    // only hand out remote video the other side says is live
+    remoteCam: remoteMedia.cam ? remoteCam : null,
+    remoteScreen: remoteMedia.screen ? remoteScreen : null,
+    micOn: mute, // `mute` is true while the mic is ON
+    soundOn: deafen, // `deafen` is true while sound is ON
+    toggleMute,
+    toggleDeafen,
+    hangUp: HangUpCall,
+  }
+
   return (
-    <>
+    <ActiveCallContext.Provider value={activeCall}>
+      {children}
       {/* audio lives outside the panel so hiding it never interrupts playback */}
       <audio className="hidden" ref={ringtone}>
         <source src="/audio/Over_the_Horizon.ogg" type="audio/ogg" />
@@ -497,6 +684,6 @@ export function CallingStuffs({ callrequest, callcleanup }) {
           </div>
         </div>
       )}
-    </>
+    </ActiveCallContext.Provider>
   )
 }
