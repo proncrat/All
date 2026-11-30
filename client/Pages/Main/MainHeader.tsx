@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
 import { useSession } from '@/lib/auth'
 
@@ -62,22 +62,30 @@ function useHideOnScroll(
   return hidden
 }
 
-export function THEHEADER({ sidebar }) {
+export function THEHEADER({
+  sidebar,
+  desktopHidden = false,
+}: {
+  sidebar: () => void
+  desktopHidden?: boolean
+}) {
   const headerRef = useRef<HTMLElement>(null)
   const hidden = useHideOnScroll(headerRef)
+  const navigate = useNavigate()
 
-  function searchHandler(e) {
-    e.preventDefault() // was e.preventdefault() (typo, would throw)
+  function searchHandler(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const q = String(new FormData(e.currentTarget).get('query') ?? '').trim()
+    navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search')
   }
-
-  const profiledrop = useRef(null)
 
   return (
     <header
       ref={headerRef}
       className={`backdrop-blur-md bg-sidebar mb-5 flex justify-between p-2 items-center border-b border-zinc-800 fixed top-0 w-full z-30
         transition-transform duration-300 will-change-transform
-        ${hidden ? 'max-md:-translate-y-full' : 'translate-y-0'}`}
+        ${hidden ? 'max-md:-translate-y-full' : 'translate-y-0'}
+        ${desktopHidden ? 'md:hidden' : ''}`}
     >
       <div className="flex gap-4 items-center">
         <div className="md:block hidden">

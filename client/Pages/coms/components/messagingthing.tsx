@@ -1,7 +1,7 @@
 import { useMessages } from '@/client/hooks'
 import { useParams } from 'react-router'
 import { Sendbox } from './SENDBOX'
-import { ShownMessage } from './messages'
+import { ShownMessage, type ReplyTarget } from './messages'
 import { FaPhone } from 'react-icons/fa6'
 import { Call } from './call'
 import { useFetchId } from '@/client/hooks/useId'
@@ -53,7 +53,12 @@ const SKELETONS = [
 export function Messagebox() {
   const { id } = useParams()
 
-  const [mutationstate, setmessageload] = useState(false)
+  const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null)
+
+  // a reply belongs to one chat; drop it when switching chats
+  useEffect(() => {
+    setReplyTo(null)
+  }, [id])
 
   const { data, isPending, isError, error, isSuccess } = useMessages(id)
 
@@ -162,7 +167,12 @@ export function Messagebox() {
           {isError && <p>Failed to load messages</p>}
 
           {data?.map((message) => (
-            <ShownMessage key={message.id} data={message} userId={userid} />
+            <ShownMessage
+              key={message.id}
+              data={message}
+              userId={userid}
+              onReply={setReplyTo}
+            />
           ))}
         </div>
 
@@ -182,8 +192,11 @@ export function Messagebox() {
           <FaChevronDown size={16} />
         </button>
       </div>
-      <div className="h-12">
-        <Sendbox statecontrol={setmessageload} />
+      <div className="min-h-12">
+        <Sendbox
+          replyTo={replyTo}
+          onCancelReply={() => setReplyTo(null)}
+        />
       </div>
     </div>
   )

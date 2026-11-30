@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useProfileAll } from '../../hooks'
 import { profile } from '@/client/models/profile'
 import { useMemo, useState } from 'react'
@@ -105,6 +105,8 @@ function Search() {
   const [settings, setSettings] = useState<Settings>(defaultSettings)
 
   const { data, isPending, isError, isSuccess } = useProfileAll()
+  const [searchParams] = useSearchParams()
+  const q = (searchParams.get('q') ?? '').trim().toLowerCase()
 
   function clickhandler(e: React.MouseEvent<HTMLElement>) {
     setsearchoption(e.currentTarget.textContent ?? 'Everything')
@@ -124,6 +126,7 @@ function Search() {
     if (!data) return []
 
     const filtered = data.filter((p: profile) => {
+      if (q && !p.name?.toLowerCase().includes(q)) return false
       if (p.followers < settings.minFollowers) return false
       if (settings.onlyWithDescription && !p.description?.trim()) return false
       return true
@@ -142,7 +145,7 @@ function Search() {
           return a.name.localeCompare(b.name)
       }
     })
-  }, [data, settings])
+  }, [data, settings, q])
 
   return (
     <div className="h-full">

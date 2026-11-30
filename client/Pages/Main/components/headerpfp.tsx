@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { IoMdSettings } from 'react-icons/io'
+import { SiLmstudio } from 'react-icons/si'
 import { RxAvatar } from 'react-icons/rx'
 import { FiLogOut } from 'react-icons/fi'
 
@@ -15,7 +16,16 @@ const FOOTER_LINKS = [
   { to: '/about', label: 'About' },
 ]
 
-export function Headerpfp() {
+export function Headerpfp({
+  placement = 'header',
+  showName = false,
+}: {
+  /** 'sidebar' opens the menu upward from the bottom of the sidebar */
+  placement?: 'header' | 'sidebar'
+  /** show name + @username next to the avatar (expanded sidebar) */
+  showName?: boolean
+} = {}) {
+  const inSidebar = placement === 'sidebar'
   const { data: session, isPending } = useSession()
   const location = useLocation()
 
@@ -58,9 +68,12 @@ export function Headerpfp() {
   const handle = user?.username
 
   return (
-    <div ref={wrapRef} className="relative flex items-center gap-2">
+    <div
+      ref={wrapRef}
+      className={`relative flex items-center gap-2 ${inSidebar ? 'w-full' : ''}`}
+    >
       {/* logged out: login link sits next to the menu button */}
-      {!session && (
+      {!session && (!inSidebar || showName) && (
         <Link
           to="/signin"
           className="rounded-lg border border-zinc-600 px-3 py-1 text-sm transition-colors hover:border-zinc-300 hover:bg-white/5"
@@ -74,25 +87,47 @@ export function Headerpfp() {
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={session ? 'Account menu' : 'Menu'}
-        className={`block cursor-pointer rounded-full ring-2 transition-shadow focus-visible:ring-white ${
-          isOpen ? 'ring-white/70' : 'ring-transparent hover:ring-white/30'
-        }`}
+        className={
+          showName
+            ? `flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-sm p-1.5 text-left transition-colors hover:bg-white/5 ${
+                isOpen ? 'bg-white/10' : ''
+              }`
+            : `block cursor-pointer rounded-full ring-2 transition-shadow focus-visible:ring-white ${
+                isOpen ? 'ring-white/70' : 'ring-transparent hover:ring-white/30'
+              }`
+        }
       >
         {user ? (
           <img
             alt=""
-            className="aspect-square w-8 rounded-full object-cover"
+            className="aspect-square w-8 shrink-0 rounded-full object-cover"
             src={user.image ?? '/images/stock.jpg'}
           />
         ) : (
-          <RxAvatar className="size-8" />
+          <RxAvatar className="size-8 shrink-0" />
+        )}
+        {showName && user && (
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-medium">
+              {displayName}
+            </span>
+            {handle && (
+              <span className="block truncate text-xs text-zinc-400">
+                @{handle}
+              </span>
+            )}
+          </span>
         )}
       </button>
 
       {isOpen && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-100 mt-2 w-64 origin-top-right overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900/95 shadow-2xl backdrop-blur"
+          className={`absolute z-100 w-64 overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900/95 shadow-2xl backdrop-blur ${
+            inSidebar
+              ? 'left-0 bottom-full mb-2 origin-bottom-left'
+              : 'right-0 top-full mt-2 origin-top-right'
+          }`}
         >
           {user && (
             <div className="flex items-center gap-3 p-4">
@@ -111,6 +146,16 @@ export function Headerpfp() {
           )}
 
           <div className={`p-1.5 ${user ? 'border-t border-zinc-800' : ''}`}>
+            {user && (
+              <Link
+                to="/studio"
+                role="menuitem"
+                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none"
+              >
+                <SiLmstudio size={18} className="text-zinc-400" />
+                Studio
+              </Link>
+            )}
             <Link
               to="/settings"
               role="menuitem"

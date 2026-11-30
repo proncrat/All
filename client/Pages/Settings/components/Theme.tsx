@@ -3,6 +3,16 @@ import { Switch } from '../../Util/Switch'
 import { ColorPicker } from '../../Util/Color'
 import { useColorFilter } from '../../Util/colors/ColorFilterContext'
 
+import {
+  useHeaderLayout,
+  type HeaderLayout,
+} from '../../Util/HeaderLayoutContext'
+
+const HEADER_LAYOUTS: { value: HeaderLayout; label: string }[] = [
+  { value: 'top', label: 'Top bar' },
+  { value: 'sidebar', label: 'Sidebar' },
+]
+
 type Mode = 'dark' | 'light' | 'custom'
 
 const MODES: Mode[] = ['dark', 'light', 'custom']
@@ -24,6 +34,8 @@ export function Theme() {
     enabled: filterEnabled,
     setEnabled: setFilterEnabled,
   } = useColorFilter()
+  const { layout: headerLayout, setLayout: setHeaderLayout } =
+    useHeaderLayout()
 
   // ---- theme mode ----
   const [mode, setMode] = useState<Mode>(() =>
@@ -76,6 +88,26 @@ export function Theme() {
             className="relative z-10 w-1/3 text-xs font-semibold cursor-pointer capitalize"
           >
             {m}
+          </button>
+        ))}
+      </div>
+
+      {/* Header layout */}
+      <p className="text-sm text-muted-foreground mb-2">Header</p>
+      <div className="relative flex w-48 h-10 p-1 rounded-full items-center border-2 mb-4">
+        <div
+          className="absolute w-1/2 h-8 rounded-full shadow transition-transform duration-300 ease-in-out bg-[rgba(255,255,255,0.09)] backdrop-blur-[2.5px] border border-[rgba(255,255,255,0.47)]"
+          style={{
+            transform: `translateX(${HEADER_LAYOUTS.findIndex((h) => h.value === headerLayout) * 92}%)`,
+          }}
+        />
+        {HEADER_LAYOUTS.map((h) => (
+          <button
+            key={h.value}
+            onClick={() => setHeaderLayout(h.value)}
+            className="relative z-10 w-1/2 text-xs font-semibold cursor-pointer"
+          >
+            {h.label}
           </button>
         ))}
       </div>

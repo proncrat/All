@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import type { InputHTMLAttributes, ReactNode, Ref } from 'react'
 
 interface Props extends InputHTMLAttributes<HTMLInputElement> {
   /** Content rendered before the input (icon, spinner, ...) */
@@ -7,6 +7,8 @@ interface Props extends InputHTMLAttributes<HTMLInputElement> {
   end?: ReactNode
   /** Extra classes for the outer wrapper */
   wrapperClassName?: string
+  /** Forwarded to the <input> (React 19 passes ref as a normal prop) */
+  ref?: Ref<HTMLInputElement>
 }
 
 export function TextInput({

@@ -16,6 +16,7 @@ import coms_routes from './Routes/Coms'
 import test_routes from './Routes/test'
 import test_routes_img from './Routes/imguploadtest'
 import follow_route from './Routes/Follow'
+import studio_routes from './Routes/studio'
 import media_upload_routes from './Routes/mediaupload'
 import reaction_routes from './Routes/reactions'
 import playlist_routes from './Routes/playlists'
@@ -58,6 +59,7 @@ server.use('/api/v1/reactions', reaction_routes)
 server.use('/api/v1/playlists', playlist_routes)
 server.use('/api/v1/customize', customize_routes)
 server.use('/api/v1/albums', album_routes)
+server.use('/api/v1/studio', studio_routes)
 
 if (process.env.NODE_ENV === 'production') {
   server.use(express.static(Path.resolve('public')))

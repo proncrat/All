@@ -12,7 +12,7 @@ export function useSendMessage() {
       return sendMessage(data)
     },
 
-    onMutate: async ({ data, sender }) => {
+    onMutate: async ({ data, sender, reply }) => {
       const key = ['messages', data.chatid] // match your actual query key
       await queryClient.cancelQueries({ queryKey: key })
       const previous = queryClient.getQueryData(key)
@@ -25,6 +25,9 @@ export function useSendMessage() {
           senderid: sender.id,
           name: sender.name,
           pfp: sender.pfp,
+          reply_name: reply?.name ?? null,
+          reply_text: reply?.text ?? null,
+          reply_type: reply?.type ?? null,
           date: Date.now(),
           pending: true,
         },

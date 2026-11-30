@@ -1,14 +1,22 @@
 import { useSendMessage } from '@/client/hooks/usemessages'
 import { TextInput } from '@/client/components/TextInput'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { FaFileUpload } from 'react-icons/fa'
+import { IoClose } from 'react-icons/io5'
 import { Preview } from './ImgPreview'
 import { FaMicrophone } from 'react-icons/fa'
 import { useSession } from '@/lib/auth'
 import { Spinner } from '../../Util/SpinnerBox'
+import { replyPreview, type ReplyTarget } from './messages'
 
-export function Sendbox() {
+export function Sendbox({
+  replyTo = null,
+  onCancelReply,
+}: {
+  replyTo?: ReplyTarget | null
+  onCancelReply?: () => void
+}) {
   const baseUpload = {
     active: false,
     filename: '',
@@ -33,10 +41,16 @@ export function Sendbox() {
   const [text, setText] = useState('')
   const { id } = useParams()
   const sendmessage = useSendMessage()
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const [mutationstate, statecontrol] = useState('')
 
   const { data: session, isPending: seshpend } = useSession()
+
+  // picking "Reply" on a message puts the cursor straight in the box
+  useEffect(() => {
+    if (replyTo) inputRef.current?.focus()
+  }, [replyTo])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -47,10 +61,12 @@ export function Sendbox() {
       type: 'text',
       text: e.target.text.value,
       send_date: null,
+      reply_to: replyTo?.id ?? null,
     }
 
     try {
       statecontrol('pending')
+      onCancelReply?.()
       await sendmessage.mutateAsync({
         data,
         sender: {
@@ -58,6 +74,8 @@ export function Sendbox() {
           name: session.user.displayUsername,
           pfp: session.user.image,
         },
+        // shown on the optimistic row until the real one comes back
+        reply: replyTo,
       })
       statecontrol('success')
       setText('')
@@ -76,6 +94,26 @@ export function Sendbox() {
       {fileUpload.active && (
         <Preview file={fileUpload} callback={setFileUpload} />
       )}
+
+      {replyTo && (
+        <div className="mb-2 flex items-center gap-2 rounded-md border-l-2 border-zinc-500 bg-white/5 px-3 py-1.5 text-sm">
+          <p className="min-w-0 flex-1 truncate text-zinc-400">
+            Replying to{' '}
+            <span className="font-medium text-zinc-200">{replyTo.name}</span>
+            {' · '}
+            {replyPreview(replyTo.type, replyTo.text)}
+          </p>
+          <button
+            type="button"
+            onClick={onCancelReply}
+            aria-label="Cancel reply"
+            className="shrink-0 rounded p-0.5 text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
+          >
+            <IoClose size={16} />
+          </button>
+        </div>
+      )}
+
       <div className="flex gap-3 ">
         <label
           htmlFor="hiddenFileInput"
@@ -93,6 +131,7 @@ export function Sendbox() {
           <FaMicrophone size={'20px'} />
         </button>
         <TextInput
+          ref={inputRef}
           start={
             mutationstate == 'pending' && (
               <div className="w-3">
@@ -102,6 +141,9 @@ export function Sendbox() {
           }
           value={text}
           onChange={handler}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && replyTo) onCancelReply?.()
+          }}
           spellCheck="false"
           type="text"
           autoComplete="off"

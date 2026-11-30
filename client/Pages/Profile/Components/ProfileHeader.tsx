@@ -128,7 +128,7 @@ function ProfileHeader() {
   ]
 
   return (
-    <div className="sticky top-[48px] z-60 pb-2backdrop-blur-md bg-sidebar transition-[top] duration-300 max-md:[html[data-header-hidden=true]_&]:top-0">
+    <div className="sticky top-[48px] z-60 pb-2backdrop-blur-md bg-sidebar transition-[top] duration-300 max-md:[html[data-header-hidden=true]_&]:top-0 md:[html[data-header-layout=sidebar]_&]:top-0">
       <TabBar tabs={tabs} className="border-t border-t-zinc-800" />
       {inVideos && <TabBar tabs={VIDEO_TABS} />}
       {inMusic && <TabBar tabs={MUSIC_TABS} />}

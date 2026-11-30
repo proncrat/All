@@ -25,7 +25,6 @@ import { Messagebox } from './Pages/coms/components/messagingthing'
 import { Theme } from './Pages/Settings/components/Theme'
 import { AboutHome } from './Pages/About/AboutHome'
 import { People } from './Pages/coms/components/People'
-import { Authsett } from './Pages/Settings/components/Authsettform'
 import { Shortz } from './Pages/short/shortz'
 import { ShortPage } from './Pages/short/ShortPage'
 import { Shorts } from './Pages/Profile/pages/shorts/Shorts'
@@ -36,6 +35,8 @@ import { Home } from './Pages/Profile/Home'
 import { PostFull } from './Pages/singlepages/Post'
 import NotFound from './Pages/Util/Le404page'
 import { LibraryPage } from './Pages/Library/Library'
+import { FollowingPage } from './Pages/Following/FollowingPage'
+import { StudioPage } from './Pages/Studio/StudioPage'
 import { PlaylistPage } from './Pages/Playlist/PlaylistPage'
 import { AlbumPage } from './Pages/Album/AlbumPage'
 import { Albums } from './Pages/Profile/pages/albums/Albums'
@@ -47,7 +48,6 @@ const routes = createRoutesFromElements(
       <Route index element={<SettingsDebug />} />
       <Route path="customize" element={<SettingsCustomize />} />
       <Route path="theme" element={<Theme />} />
-      <Route path="authsett" element={<Authsett />} />
     </Route>
     <Route path="/shortz" element={<Shortz />} />
     <Route path="/shortz/:id" element={<ShortPage />} />
@@ -91,6 +91,8 @@ const routes = createRoutesFromElements(
     <Route path="/about" element={<AboutHome />} />
     <Route path="/market" element={<Market />} />
     <Route path="/library" element={<LibraryPage />} />
+    <Route path="/following" element={<FollowingPage />} />
+    <Route path="/studio" element={<StudioPage />} />
     <Route path="/playlist/:id" element={<PlaylistPage />} />
     <Route path="/album/:id" element={<AlbumPage />} />
 

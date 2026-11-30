@@ -9,11 +9,14 @@ import { CallingStuffs } from './Calls'
 import { NthParentContext } from './call/Context'
 import { PlayerProvider, usePlayer } from '../Main/PlayerContext' // <-- added usePlayer
 import { ColorFilterProvider } from './colors/ColorFilterContext'
+import { HeaderLayoutProvider, useHeaderLayout } from './HeaderLayoutContext'
 
 function Layout() {
   // State for sidebar
   const [width, setWidth] = useState(60)
   const { playRequest } = usePlayer()
+  const { layout } = useHeaderLayout()
+  const sidebarLayout = layout === 'sidebar'
 
   const handlewidth = () => {
     setWidth(width === 60 ? 300 : 60)
@@ -33,16 +36,22 @@ function Layout() {
   return (
     <NthParentContext.Provider value={{ handleChildAction }}>
       <div className="w-full h-screen">
-        <THEHEADER sidebar={handlewidth} />
-        <SideBar width={width} />
+        {/* In sidebar layout the header only remains on phones (the sidebar is a bottom bar there) */}
+        <THEHEADER sidebar={handlewidth} desktopHidden={sidebarLayout} />
+        <SideBar
+          width={width}
+          onToggle={handlewidth}
+          onExpand={() => setWidth(300)}
+        />
         <CallingStuffs callrequest={data} callcleanup={setData}>
           <div
             style={{ '--sidebar-width': `${width}px` } as React.CSSProperties}
-            className="
+            className={`
             transition-all pt-12 h-full
             ml-0 pb-[calc(3.5rem+env(safe-area-inset-bottom))]
             md:ml-[var(--sidebar-width)] md:pb-0
-          "
+            ${sidebarLayout ? 'md:pt-0' : ''}
+          `}
           >
             <Outlet />
           </div>
@@ -60,7 +69,9 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <CookiesProvider>
           <ColorFilterProvider>
-            <Layout />
+            <HeaderLayoutProvider>
+              <Layout />
+            </HeaderLayoutProvider>
           </ColorFilterProvider>
         </CookiesProvider>
         <ReactQueryDevtools initialIsOpen={false} />

@@ -3,11 +3,71 @@ import {
   IoEllipsisVerticalOutline,
   IoTrashOutline,
   IoPencilOutline,
+  IoArrowUndoOutline,
 } from 'react-icons/io5'
 import { useState, useRef, useEffect } from 'react'
 import { useDeleteMessage, useEditMessage } from '@/client/hooks/usemessages'
 
-export function ShownMessage({ data, userId }) {
+/** What the send box needs to know about the message being replied to. */
+export interface ReplyTarget {
+  id: number
+  name: string
+  text: string
+  type: string
+}
+
+/** Short one-line preview of a message's content. */
+export function replyPreview(type: string | null, text: string | null) {
+  if (type === 'img') return 'Image'
+  return text ?? ''
+}
+
+/** Scroll to a message in the list and flash it. */
+function jumpToMessage(id: number) {
+  const el = document.getElementById(`msg-${id}`)
+  if (!el) return
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  el.classList.add('bg-white/10')
+  setTimeout(() => el.classList.remove('bg-white/10'), 1200)
+}
+
+/** The quoted line above a reply. */
+function ReplyQuote({ message }: { message: any }) {
+  const deleted = message.reply_name == null && message.reply_text == null
+
+  return (
+    <button
+      type="button"
+      disabled={deleted}
+      onClick={() => jumpToMessage(message.reply_to)}
+      className="mb-1 flex max-w-full items-center gap-1.5 text-left text-xs text-zinc-400 enabled:cursor-pointer enabled:hover:text-zinc-200"
+    >
+      <IoArrowUndoOutline className="shrink-0 -scale-x-100" size={14} />
+      {deleted ? (
+        <span className="italic">Original message was deleted</span>
+      ) : (
+        <>
+          <span className="shrink-0 font-medium text-zinc-300">
+            {message.reply_name}
+          </span>
+          <span className="truncate">
+            {replyPreview(message.reply_type, message.reply_text)}
+          </span>
+        </>
+      )}
+    </button>
+  )
+}
+
+export function ShownMessage({
+  data,
+  userId,
+  onReply,
+}: {
+  data: any
+  userId: number | undefined
+  onReply?: (target: ReplyTarget) => void
+}) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
@@ -95,9 +155,21 @@ export function ShownMessage({ data, userId }) {
     )
   }
 
+  const canReply = !!onReply && !message.pending
+
+  function reply() {
+    onReply?.({
+      id: message.id,
+      name: message.name,
+      text: message.text,
+      type: message.type,
+    })
+  }
+
   return (
     <div
-      className={`group flex justify-between gap-4 rounded-md px-2 py-1 transition-colors hover:bg-white/[0.03] ${
+      id={`msg-${message.id}`}
+      className={`group flex justify-between gap-4 rounded-md px-2 py-1 transition-colors duration-500 hover:bg-white/[0.03] ${
         message.pending ? 'opacity-50' : ''
       }`}
     >
@@ -108,6 +180,7 @@ export function ShownMessage({ data, userId }) {
           src={message.pfp}
         />
         <div className="flex-1 min-w-0">
+          {message.reply_to != null && <ReplyQuote message={message} />}
           <div className="flex gap-4 items-center">
             <Link to={'/profile/' + message.senderid}>
               <p className="hover:underline">{message.name}</p>
@@ -161,42 +234,57 @@ export function ShownMessage({ data, userId }) {
         </div>
       </div>
 
-      {isOwner && !editing && (
-        <div ref={menuRef} className="relative h-min">
-          <button
-            onClick={() => setOpen((v) => !v)}
-            aria-label="Message options"
-            aria-haspopup="menu"
-            aria-expanded={open}
-            className={`p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition cursor-pointer
-              ${open ? 'opacity-100 bg-white/10 text-white' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'}`}
-          >
-            <IoEllipsisVerticalOutline size={18} />
-          </button>
-
-          {open && (
-            <div
-              role="menu"
-              className="absolute right-0 top-full mt-1 z-20 w-36 overflow-hidden rounded-lg border border-white/10 bg-zinc-900 p-1 shadow-xl shadow-black/50"
+      {!editing && (canReply || isOwner) && (
+        <div className="flex h-min items-start gap-0.5">
+          {canReply && (
+            <button
+              onClick={reply}
+              aria-label="Reply"
+              title="Reply"
+              className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition cursor-pointer opacity-0 group-hover:opacity-100 focus:opacity-100"
             >
-              {canEdit && (
-                <button
-                  role="menuitem"
-                  onClick={startEdit}
-                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-zinc-200 hover:bg-white/10 transition cursor-pointer"
-                >
-                  <IoPencilOutline size={16} />
-                  Edit
-                </button>
-              )}
+              <IoArrowUndoOutline size={18} />
+            </button>
+          )}
+
+          {isOwner && (
+            <div ref={menuRef} className="relative h-min">
               <button
-                role="menuitem"
-                onClick={handleDelete}
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-red-400 hover:bg-red-500/10 transition cursor-pointer"
+                onClick={() => setOpen((v) => !v)}
+                aria-label="Message options"
+                aria-haspopup="menu"
+                aria-expanded={open}
+                className={`p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition cursor-pointer
+                  ${open ? 'opacity-100 bg-white/10 text-white' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'}`}
               >
-                <IoTrashOutline size={16} />
-                Delete
+                <IoEllipsisVerticalOutline size={18} />
               </button>
+
+              {open && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full mt-1 z-20 w-36 overflow-hidden rounded-lg border border-white/10 bg-zinc-900 p-1 shadow-xl shadow-black/50"
+                >
+                  {canEdit && (
+                    <button
+                      role="menuitem"
+                      onClick={startEdit}
+                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-zinc-200 hover:bg-white/10 transition cursor-pointer"
+                    >
+                      <IoPencilOutline size={16} />
+                      Edit
+                    </button>
+                  )}
+                  <button
+                    role="menuitem"
+                    onClick={handleDelete}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-red-400 hover:bg-red-500/10 transition cursor-pointer"
+                  >
+                    <IoTrashOutline size={16} />
+                    Delete
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

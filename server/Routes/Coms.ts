@@ -14,6 +14,7 @@ import {
   leaveChat,
   removeChatMember,
   newmessage,
+  validReplyTarget,
 } from '../database'
 import { authMiddleware } from '../middleware/enpointauth'
 
@@ -182,6 +183,7 @@ router.post('/', async (req, res, next) => {
       type,
       text,
       send_date: new Date(),
+      reply_to: await validReplyTarget(chatid, req.body.reply_to),
     })
     return res.status(200).send('Nothing there')
   } catch (err) {

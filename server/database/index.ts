@@ -508,16 +508,39 @@ const get_messages_schema = [
   'messages.text',
   'messages.send_date as date',
   'messages.is_edited as edited',
+  'messages.reply_to',
   'profiledata.name',
   'profiledata.pfp',
+  // the message being replied to (null if none, or if it was deleted)
+  'parent.text as reply_text',
+  'parent.type as reply_type',
+  'parent.senderid as reply_senderid',
+  'parentauthor.name as reply_name',
 ]
 
 export async function getmessages(chatId: string) {
   return await db('messages')
-    .where('chatid', chatId)
+    .where('messages.chatid', chatId)
     .select(get_messages_schema)
     .leftJoin('profiledata', 'messages.senderid', 'profiledata.id')
+    .leftJoin('messages as parent', 'messages.reply_to', 'parent.id')
+    .leftJoin(
+      'profiledata as parentauthor',
+      'parent.senderid',
+      'parentauthor.id',
+    )
     .orderBy([{ column: 'messages.id', order: 'asc' }])
+}
+
+/** The id to store as reply_to: only a real (non-system) message in the same chat. */
+export async function validReplyTarget(chatId: number, replyTo: unknown) {
+  const id = Number(replyTo)
+  if (!Number.isInteger(id) || id <= 0) return null
+  const parent = await db('messages')
+    .where({ id, chatid: chatId })
+    .andWhereNot('type', 'system')
+    .first('id')
+  return parent ? id : null
 }
 
 //messaging post
@@ -901,6 +924,8 @@ export async function getFollowingById(userId: number) {
   return await db('follows')
     .where('follows.followed_user_id', userId)
     .join('profiledata', 'follows.following_user_id', 'profiledata.id')
+    .leftJoin('user', 'profiledata.link_id', 'user.id')
+    .select('follows.*', 'profiledata.*', 'user.username')
 }
 
 export async function getFollowedById(userId: number) {
@@ -1812,4 +1837,278 @@ export async function getProfileHome(
     for (const g of groups) if (g[i]) out.push(g[i])
   }
   return out
+}
+
+// ---------------------------------------------------------------------------
+// Studio: everything a profile has posted, with edit/delete for the owner
+// ---------------------------------------------------------------------------
+
+export type StudioType = 'video' | 'short' | 'post' | 'photo' | 'song' | 'album'
+
+interface StudioTable {
+  table: string
+  title: string
+  /** column edited as the "description" (for songs: the artist name) */
+  description: string | null
+  thumbnail: string | null
+  date: string | null
+  views: boolean
+  /** reaction / comment / playlist target type, if it has one */
+  target: ReactionTarget | null
+}
+
+const STUDIO_TABLES: Record<StudioType, StudioTable> = {
+  video: {
+    table: 'videos',
+    title: 'name',
+    description: 'description',
+    thumbnail: 'thumbnail_link',
+    date: 'post_date',
+    views: true,
+    target: 'video',
+  },
+  short: {
+    table: 'videos',
+    title: 'name',
+    description: 'description',
+    thumbnail: 'thumbnail_link',
+    date: 'post_date',
+    views: true,
+    target: 'video',
+  },
+  post: {
+    table: 'posts',
+    title: 'title',
+    description: 'the_post',
+    thumbnail: null,
+    date: 'post_date',
+    views: true,
+    target: 'post',
+  },
+  photo: {
+    table: 'photos',
+    title: 'name',
+    description: 'describe',
+    thumbnail: 'thumburl',
+    date: 'uploaded_at',
+    views: false,
+    target: 'photo',
+  },
+  song: {
+    table: 'songs',
+    title: 'name',
+    description: 'author',
+    thumbnail: 'cover',
+    date: null,
+    views: false,
+    target: 'song',
+  },
+  album: {
+    table: 'albums',
+    title: 'title',
+    description: 'description',
+    thumbnail: 'cover',
+    date: 'created_at',
+    views: false,
+    target: null,
+  },
+}
+
+export function isStudioType(value: unknown): value is StudioType {
+  return typeof value === 'string' && value in STUDIO_TABLES
+}
+
+export interface StudioItem {
+  type: StudioType
+  id: number
+  title: string
+  description: string | null
+  thumbnail: string | null
+  date: string | number | null
+  views: number | null
+  likes: number
+  dislikes: number
+  comments: number
+  extra: Record<string, unknown>
+}
+
+/** Row counts per id, e.g. Map { 12 => 3 } */
+async function countsBy(
+  table: 'reactions' | 'comments',
+  typeCol: string,
+  idCol: string,
+  type: string,
+  ids: number[],
+  where: Record<string, string> = {},
+) {
+  if (!ids.length) return new Map<number, number>()
+  const rows = await db(table)
+    .where(typeCol, type)
+    .andWhere(where)
+    .whereIn(idCol, ids)
+    .groupBy(idCol)
+    .select({ id: idCol })
+    .count({ n: '*' })
+  return new Map(
+    (rows as { id: number; n: number | string }[]).map((r) => [
+      Number(r.id),
+      Number(r.n),
+    ]),
+  )
+}
+
+export async function getStudioContent(profileId: number) {
+  const items: StudioItem[] = []
+
+  for (const [type, t] of Object.entries(STUDIO_TABLES) as [
+    StudioType,
+    StudioTable,
+  ][]) {
+    let query = db(t.table).where('author_id', profileId)
+    if (type === 'video')
+      query = query.andWhere((q) =>
+        q.where('is_short', false).orWhereNull('is_short'),
+      )
+    if (type === 'short') query = query.andWhere('is_short', true)
+    const rows = await query.select()
+    if (!rows.length) continue
+
+    const ids = rows.map((r) => Number(r.id))
+    const empty = new Map<number, number>()
+    const [likes, dislikes, comments] = t.target
+      ? await Promise.all([
+          countsBy('reactions', 'target_type', 'target_id', t.target, ids, {
+            kind: 'like',
+          }),
+          countsBy('reactions', 'target_type', 'target_id', t.target, ids, {
+            kind: 'dislike',
+          }),
+          countsBy('comments', 'link_type', 'link_id', t.target, ids),
+        ])
+      : [empty, empty, empty]
+
+    // posts have no thumbnail column; use their first image
+    const postCovers = new Map<number, string>()
+    if (type === 'post') {
+      const imgs = await db('post_images')
+        .whereIn('post_id', ids)
+        .orderBy('position', 'asc')
+      for (const img of imgs)
+        if (!postCovers.has(Number(img.post_id)))
+          postCovers.set(Number(img.post_id), img.url)
+    }
+
+    // albums: track count
+    let trackCounts = new Map<number, number>()
+    if (type === 'album') {
+      const tc = await db('songs')
+        .whereIn('album_id', ids)
+        .groupBy('album_id')
+        .select('album_id')
+        .count({ n: '*' })
+      trackCounts = new Map(
+        (tc as { album_id: number; n: number | string }[]).map((r) => [
+          Number(r.album_id),
+          Number(r.n),
+        ]),
+      )
+    }
+
+    for (const r of rows) {
+      const id = Number(r.id)
+      let extra: Record<string, unknown> = {}
+      if (type === 'song')
+        extra = { url: r.url, runtime: r.runtime, album_id: r.album_id }
+      else if (type === 'album')
+        extra = { tracks: trackCounts.get(id) ?? 0, release_date: r.release_date }
+      else if (type === 'video' || type === 'short')
+        extra = { video_link: r.video_link }
+      else if (type === 'photo') extra = { url: r.url }
+
+      items.push({
+        type,
+        id,
+        title: r[t.title] ?? '',
+        description: t.description ? (r[t.description] ?? null) : null,
+        thumbnail: t.thumbnail
+          ? (r[t.thumbnail] ?? null)
+          : (postCovers.get(id) ?? null),
+        date: t.date ? (r[t.date] ?? null) : null,
+        views: t.views ? Number(r.views ?? 0) : null,
+        likes: likes.get(id) ?? 0,
+        dislikes: dislikes.get(id) ?? 0,
+        comments: comments.get(id) ?? 0,
+        extra,
+      })
+    }
+  }
+
+  return items
+}
+
+/** The row if `profileId` owns it, else undefined. */
+async function ownedStudioRow(type: StudioType, id: number, profileId: number) {
+  const t = STUDIO_TABLES[type]
+  return db(t.table).where({ id, author_id: profileId }).first()
+}
+
+/** Updates title/description. Returns false if it isn't theirs. */
+export async function updateStudioItem(
+  type: StudioType,
+  id: number,
+  profileId: number,
+  changes: { title?: string; description?: string },
+) {
+  if (!(await ownedStudioRow(type, id, profileId))) return false
+  const t = STUDIO_TABLES[type]
+  const update: Record<string, string> = {}
+  if (changes.title !== undefined) update[t.title] = changes.title
+  if (changes.description !== undefined && t.description)
+    update[t.description] = changes.description
+  if (Object.keys(update).length)
+    await db(t.table).where('id', id).update(update)
+  return true
+}
+
+/**
+ * Deletes the item and what hangs off it (reactions, comments and their
+ * reactions, playlist entries, post images). Media files on disk are left
+ * alone. Albums keep their songs. Returns false if it isn't theirs.
+ */
+export async function deleteStudioItem(
+  type: StudioType,
+  id: number,
+  profileId: number,
+) {
+  if (!(await ownedStudioRow(type, id, profileId))) return false
+  const t = STUDIO_TABLES[type]
+
+  if (type === 'album') {
+    await deleteAlbum(id)
+    return true
+  }
+
+  await db.transaction(async (trx) => {
+    if (t.target) {
+      const commentIds = trx('comments')
+        .where({ link_type: t.target, link_id: id })
+        .select('id')
+      await trx('reactions')
+        .where('target_type', 'comment')
+        .whereIn('target_id', commentIds)
+        .del()
+      await trx('comments').where({ link_type: t.target, link_id: id }).del()
+      await trx('reactions')
+        .where({ target_type: t.target, target_id: id })
+        .del()
+      const playlistIds = trx('playlists').where('type', t.target).select('id')
+      await trx('playlist_items')
+        .whereIn('playlist_id', playlistIds)
+        .andWhere('target_id', id)
+        .del()
+    }
+    if (type === 'post') await trx('post_images').where('post_id', id).del()
+    await trx(t.table).where('id', id).del()
+  })
+  return true
 }
