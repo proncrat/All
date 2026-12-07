@@ -161,6 +161,36 @@ export async function getVideoById(Id: string) {
     .first()
 }
 
+/**
+ * Videos to show beside a video: the same uploader's first, then the most
+ * viewed, newest breaking ties. Excludes the video itself and shorts.
+ */
+export async function getRecommendedVideos(Id: string, limit = 20) {
+  const current = await db('videos').where('id', Id).first('author_id')
+  const authorId = current?.author_id ?? -1
+  return await db('videos')
+    .join('profiledata', 'videos.author_id', 'profiledata.id')
+    .whereNot('videos.id', Id)
+    .andWhere((q) =>
+      q.where('videos.is_short', false).orWhereNull('videos.is_short'),
+    )
+    .select(
+      'videos.id',
+      'videos.name',
+      'videos.views',
+      'videos.post_date',
+      'videos.thumbnail_link',
+      'videos.author_id',
+      'profiledata.name as username',
+    )
+    .orderByRaw('CASE WHEN videos.author_id = ? THEN 0 ELSE 1 END', [authorId])
+    .orderBy([
+      { column: 'videos.views', order: 'desc' },
+      { column: 'videos.post_date', order: 'desc' },
+    ])
+    .limit(limit)
+}
+
 //messaging get
 
 // Chats are `conversations` with any number of `conversation_members`.

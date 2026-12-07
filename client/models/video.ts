@@ -20,3 +20,14 @@ export interface VideoData {
   thumbnail_link?: string | null
   username?: string
 }
+
+/** A sidebar entry (GET /api/v1/video/:id/recommended). */
+export interface RecommendedVideo {
+  id: number
+  name: string
+  views: number
+  post_date: string
+  thumbnail_link: string | null
+  author_id: number
+  username: string
+}

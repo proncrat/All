@@ -6,8 +6,8 @@ import {
   useGetFollowing,
 } from '@/client/hooks/useFollow'
 import { useFetchId } from '@/client/hooks/useId'
-import type { VideoData } from '@/client/models/video'
-import { useComments, useVideo } from '../../hooks'
+import type { RecommendedVideo, VideoData } from '@/client/models/video'
+import { useComments, useRecommendedVideos, useVideo } from '../../hooks'
 import { useEffect, useRef } from 'react'
 import { usePlayer } from '../Main/PlayerContext'
 import { useSearchParams } from 'react-router'
@@ -71,6 +71,87 @@ function FollowButton({
     >
       {isFollowing ? 'Unfollow' : 'Follow'}
     </button>
+  )
+}
+
+/** "3 days ago" style age for the sidebar. */
+function timeAgo(date: string | Date) {
+  const secs = (Date.now() - new Date(date).getTime()) / 1000
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [
+    ['year', 31536000],
+    ['month', 2592000],
+    ['week', 604800],
+    ['day', 86400],
+    ['hour', 3600],
+    ['minute', 60],
+  ]
+  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+  for (const [unit, size] of units) {
+    if (secs >= size) return rtf.format(-Math.floor(secs / size), unit)
+  }
+  return 'just now'
+}
+
+/** Right-hand column of other videos to watch next. */
+function RecommendedVideos({ id }: { id: string }) {
+  const { data, isPending, isError } = useRecommendedVideos(id)
+
+  if (isPending) {
+    return (
+      <div className="flex flex-col gap-3">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="flex gap-2">
+            <div className="aspect-video w-40 shrink-0 animate-pulse rounded-lg bg-white/5" />
+            <div className="flex-1 space-y-2 py-1">
+              <div className="h-3 w-full animate-pulse rounded bg-white/5" />
+              <div className="h-3 w-2/3 animate-pulse rounded bg-white/5" />
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  if (isError || !Array.isArray(data) || data.length === 0) {
+    return <p className="text-sm text-white/40">No recommendations yet.</p>
+  }
+
+  return (
+    <ul className="flex flex-col gap-3">
+      {(data as RecommendedVideo[]).map((v) => (
+        <li key={v.id}>
+          <Link
+            to={'/video/' + v.id}
+            className="group flex gap-2 rounded-lg transition-colors hover:bg-white/5"
+          >
+            <div className="aspect-video w-40 shrink-0 overflow-hidden rounded-lg bg-white/5">
+              {v.thumbnail_link && (
+                <img
+                  src={v.thumbnail_link}
+                  alt=""
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                />
+              )}
+            </div>
+            <div className="min-w-0 flex-1 py-0.5 pr-1">
+              <p className="line-clamp-2 text-sm font-semibold leading-snug">
+                {v.name}
+              </p>
+              <p className="mt-1 truncate text-xs text-zinc-400">
+                {v.username}
+              </p>
+              <p className="text-xs text-zinc-400">
+                {compact(Number(v.views) || 0)}{' '}
+                {Number(v.views) === 1 ? 'view' : 'views'}
+                <span className="mx-1">•</span>
+                {timeAgo(v.post_date)}
+              </p>
+            </div>
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -174,9 +255,9 @@ function Video() {
   }
 
   return (
-    <div className="max-w-375 m-auto p-4">
+    <div className="max-w-375 m-auto flex gap-6 p-4 max-lg:flex-col">
       {/* One column so the info row lines up with the video's edges */}
-      <div className="w-[80%] max-lg:w-full">
+      <div className="min-w-0 flex-1">
         <div className="overflow-hidden rounded-xl bg-black">
           <WatchPage id={id!} video={data} startTime={startTime} />
         </div>
@@ -254,6 +335,11 @@ function Video() {
           <CommentSection linkType="video" linkId={id} composer="top" />
         </section>
       </div>
+
+      <aside className="w-96 shrink-0 max-lg:order-none max-lg:w-full">
+        <h2 className="mb-3 text-lg font-semibold">Recommended</h2>
+        <RecommendedVideos id={id!} />
+      </aside>
     </div>
   )
 }

@@ -39,6 +39,13 @@ export function Usesessionid(linkId: string, thething?: boolean) {
 
 //Video
 
+export function useRecommendedVideos(id: string = '0') {
+  return useQuery({
+    queryKey: ['video', id, 'recommended'],
+    queryFn: () => API.getRecommendedVideos(id),
+  })
+}
+
 export function useVideo(id: string = '0') {
   const query = useQuery({
     queryKey: ['video', id],

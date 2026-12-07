@@ -1,5 +1,5 @@
 import express from 'express'
-import { getAllVideos, getVideoById } from '../database'
+import { getAllVideos, getRecommendedVideos, getVideoById } from '../database'
 const router = express.Router()
 
 //For users obv
@@ -24,6 +24,14 @@ router.get('/:id', async (req, res, next) => {
       return res.status(204).send('Nothing there')
     }
     res.json(data)
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.get('/:id/recommended', async (req, res, next) => {
+  try {
+    res.json(await getRecommendedVideos(req.params.id))
   } catch (err) {
     next(err)
   }

@@ -43,6 +43,12 @@ export async function getVideosById(Id: string) {
     .catch(logError)
 }
 
+export async function getRecommendedVideos(Id: string) {
+  return request
+    .get(`${rootURL}/video/${Id}/recommended`)
+    .then((res) => res.body)
+}
+
 //util
 export async function getprofilematchid(linkId: string) {
   return request
