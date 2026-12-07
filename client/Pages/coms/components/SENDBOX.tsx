@@ -8,7 +8,8 @@ import { Preview } from './ImgPreview'
 import { FaMicrophone } from 'react-icons/fa'
 import { useSession } from '@/lib/auth'
 import { Spinner } from '../../Util/SpinnerBox'
-import { replyPreview, type ReplyTarget } from './messages'
+import { replyPreview } from './messages'
+import type { ReplyTarget } from '@/client/models/chat'
 
 export function Sendbox({
   replyTo = null,

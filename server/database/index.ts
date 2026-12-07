@@ -718,6 +718,22 @@ export async function getPhotoByUserId(
   limit: number,
   cursor: { uploaded_at: string; id: number | string } | null = null,
 ) {
+  return getPhotosPage(userId, limit, cursor)
+}
+
+/** Every user's photos, newest first, cursor-paginated. */
+export async function getPhotosFeed(
+  limit: number,
+  cursor: { uploaded_at: string; id: number | string } | null = null,
+) {
+  return getPhotosPage(null, limit, cursor)
+}
+
+async function getPhotosPage(
+  userId: number | string | null,
+  limit: number,
+  cursor: { uploaded_at: string; id: number | string } | null,
+) {
   const query = db('photos')
     .join('profiledata', 'profiledata.id', '=', 'photos.author_id')
     .select(
@@ -727,7 +743,9 @@ export async function getPhotoByUserId(
       'profiledata.pfp as avatar',
       'photos.uploaded_at as date',
     )
-    .where('photos.author_id', '=', userId)
+    .modify((q) => {
+      if (userId != null) q.where('photos.author_id', '=', userId)
+    })
     .orderBy([
       { column: 'photos.uploaded_at', order: 'desc' },
       { column: 'photos.id', order: 'desc' },
@@ -863,7 +881,7 @@ export async function newPost({ images, ...data }: NewPost) {
 interface Follow {
   following_user_id: number
   followed_user_id: number
-  created_at: Date
+  created_at?: Date
 }
 
 //Actually works lol kindoff make function to factcheck this
@@ -897,7 +915,19 @@ export async function updateUserfollows(data: Follow) {
 
 export async function newFollowById(data: Follow) {
   await db('follows').insert({ ...data })
-  updateUserfollows(data)
+  await updateUserfollows(data)
+}
+
+/** Whether profile `followerId` follows profile `targetId`. */
+export async function isFollowing(followerId: number, targetId: number) {
+  const row = await db('follows')
+    .where({ followed_user_id: followerId, following_user_id: targetId })
+    .first()
+  return Boolean(row)
+}
+
+export async function profileExists(id: number) {
+  return Boolean(await db('profiledata').select('id').where({ id }).first())
 }
 
 export async function unFollowById(data: Follow) {
@@ -907,7 +937,7 @@ export async function unFollowById(data: Follow) {
       followed_user_id: data.followed_user_id,
     })
     .del()
-  updateUserfollows(data)
+  await updateUserfollows(data)
 }
 /*
 export async function getFollowingById(userId: number) {
@@ -2111,4 +2141,39 @@ export async function deleteStudioItem(
     await trx(t.table).where('id', id).del()
   })
   return true
+}
+
+/**
+ * Profile stats for the About tab: join date (from better-auth's user table,
+ * via profiledata.link_id) and how many of each thing the profile has posted.
+ * Returns null if the profile doesn't exist.
+ */
+export async function getProfileStats(profileId: number | string) {
+  const profile = await db('profiledata')
+    .leftJoin('user', 'user.id', 'profiledata.link_id')
+    .where('profiledata.id', profileId)
+    .first('profiledata.id', 'user.createdAt as joined')
+  if (!profile) return null
+
+  // count(*) comes back as a string on Postgres, a number on SQLite
+  const count = async (table: string, where: Record<string, unknown>) => {
+    const row = await db(table).where(where).count({ n: '*' }).first()
+    return Number(row?.n ?? 0)
+  }
+
+  const [videos, shorts, posts, photos, songs, albums, playlists] =
+    await Promise.all([
+      count('videos', { author_id: profileId, is_short: false }),
+      count('videos', { author_id: profileId, is_short: true }),
+      count('posts', { author_id: profileId }),
+      count('photos', { author_id: profileId }),
+      count('songs', { author_id: profileId }),
+      count('albums', { author_id: profileId }),
+      count('playlists', { owner_id: profileId, is_private: false }),
+    ])
+
+  return {
+    joined: profile.joined ?? null,
+    counts: { videos, shorts, posts, photos, songs, albums, playlists },
+  }
 }

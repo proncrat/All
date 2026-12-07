@@ -8,14 +8,14 @@ import {
   Video,
   X,
 } from 'lucide-react'
+import { usePlaylistMutations } from '@/client/hooks/useplaylists'
+import { PlaylistCard } from '../Profile/pages/playlist/Playlistcard'
+import { timeAgo } from '../Library/items'
 import type {
   Playlist,
   PlaylistSummary,
   PlaylistTarget,
-} from '@/client/apis/playlistsapi'
-import { usePlaylistMutations } from '@/client/hooks/useplaylists'
-import { PlaylistCard } from '../Profile/pages/playlist/Playlistcard'
-import { timeAgo } from '../Library/items'
+} from '@/client/models/playlist'
 
 export const PLAYLIST_TYPES: {
   type: PlaylistTarget

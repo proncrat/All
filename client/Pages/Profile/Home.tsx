@@ -2,54 +2,17 @@ import { Link, useParams } from 'react-router'
 import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import request from 'superagent'
-import { usePlayer, type Song } from '../Main/PlayerContext'
+import { usePlayer } from '../Main/PlayerContext'
+import type { Song } from '@/client/models/player'
+import type {
+  HomeItem,
+  HomePhotoItem,
+  HomePlaylistItem,
+  HomePostItem,
+  HomeSongItem,
+  HomeVideoItem,
+} from '@/client/models/profileHome'
 
-/* ------------------------------------------------------------------
-   ITEM SHAPES (returned by GET /api/v1/profile/:id/home)
-------------------------------------------------------------------- */
-type VideoItem = {
-  type: 'video'
-  id: number
-  href: string
-  title: string
-  thumbnail: string | null
-  views: number | null
-}
-type PostItem = {
-  type: 'post'
-  id: number
-  href: string
-  title: string | null
-  text: string
-  images: string[]
-  likes: number | null
-}
-type PhotoItem = {
-  type: 'photo'
-  id: number
-  href: string
-  caption: string | null
-  images: string[]
-}
-type SongItem = {
-  type: 'song'
-  id: number
-  href: string
-  title: string
-  artist: string | null
-  cover: string | null
-  audioUrl: string
-  duration: string | null
-}
-type PlaylistItem = {
-  type: 'playlist'
-  id: number
-  href: string
-  title: string
-  covers: string[]
-  tracks: number
-}
-type HomeItem = VideoItem | PostItem | PhotoItem | SongItem | PlaylistItem
 type Size = '1x1' | '2x1' | '1x2' | '2x2' | '3x2'
 type Sized<T extends HomeItem = HomeItem> = T & { size: Size }
 
@@ -225,7 +188,7 @@ const isWide = (size: Size) => size === '2x1' || size === '3x2'
 /* ------------------------------------------------------------------ */
 /* Tiles                                                               */
 /* ------------------------------------------------------------------ */
-function VideoTile({ item }: { item: Sized<VideoItem> }) {
+function VideoTile({ item }: { item: Sized<HomeVideoItem> }) {
   return (
     <Tile item={item} label={`Watch ${item.title}`}>
       <Pic
@@ -248,7 +211,7 @@ function VideoTile({ item }: { item: Sized<VideoItem> }) {
   )
 }
 
-function SongTile({ item, queue }: { item: Sized<SongItem>; queue: Song[] }) {
+function SongTile({ item, queue }: { item: Sized<HomeSongItem>; queue: Song[] }) {
   const wide = isWide(item.size)
   const { current, playing, playSong, toggle } = usePlayer()
   const isCurrent = current?.src === item.audioUrl
@@ -295,7 +258,7 @@ function SongTile({ item, queue }: { item: Sized<SongItem>; queue: Song[] }) {
   )
 }
 
-function PhotoTile({ item }: { item: Sized<PhotoItem> }) {
+function PhotoTile({ item }: { item: Sized<HomePhotoItem> }) {
   return (
     <Tile item={item} label={`Open ${item.caption || 'photo'}`}>
       <Pic
@@ -313,7 +276,7 @@ function PhotoTile({ item }: { item: Sized<PhotoItem> }) {
   )
 }
 
-function PostTile({ item }: { item: Sized<PostItem> }) {
+function PostTile({ item }: { item: Sized<HomePostItem> }) {
   const images = item.images.slice(0, 4)
   const hasImages = images.length > 0
   const wide = item.size === '3x2'
@@ -376,7 +339,7 @@ function PostTile({ item }: { item: Sized<PostItem> }) {
   )
 }
 
-function PlaylistTile({ item }: { item: Sized<PlaylistItem> }) {
+function PlaylistTile({ item }: { item: Sized<HomePlaylistItem> }) {
   const wide = isWide(item.size)
   const hue = hueFor(item)
   return (
@@ -439,7 +402,7 @@ export default function ProfileGrid({ items }: { items: HomeItem[] }) {
 
   // Every song on the grid forms the queue, so next/prev in the player works
   const queue: Song[] = items
-    .filter((i): i is SongItem => i.type === 'song')
+    .filter((i): i is HomeSongItem => i.type === 'song')
     .map((s) => ({
       id: s.id,
       title: s.title,

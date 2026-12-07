@@ -21,7 +21,7 @@ import { usePlayer } from '../Main/PlayerContext'
 import { hrefFor, toSong } from './items'
 import { PlaylistsTab } from './PlaylistsTab'
 import { Spinner } from '../Util/SpinnerBox'
-import type { LibraryItem, ReactionTarget } from '@/client/apis/reactionsapi'
+import type { LibraryItem, ReactionTarget } from '@/client/models/reaction'
 
 const TYPES: { type: ReactionTarget; label: string; Icon: LucideIcon }[] = [
   { type: 'video', label: 'Videos', Icon: Video },

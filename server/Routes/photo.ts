@@ -6,6 +6,7 @@ import {
   getPhotoByUserId,
   getPhotosByUser,
   getPhotoWithAuthor,
+  getPhotosFeed,
 } from '../database'
 import { getLinkId } from './imguploadtest'
 import { authMiddlewarenoerror } from '../middleware/enpointauth'
@@ -25,6 +26,23 @@ router.get('/', async (req, res, next) => {
   }
 })
 
+// GET /api/v1/photo/feed?limit=30&cursor=...  every user's photos, newest first
+// (declared before '/:id' so "feed" isn't treated as a user id)
+router.get('/feed', async (req, res, next) => {
+  try {
+    const page = parsePageQuery(req.query)
+    if (!page) return res.status(400).json({ error: 'Invalid cursor' })
+
+    const { items, nextCursor } = await getPhotosFeed(page.limit, page.cursor)
+    res.json({
+      items,
+      nextCursor: nextCursor ? encodeCursor(nextCursor) : null,
+    })
+  } catch (err) {
+    next(err)
+  }
+})
+
 router.get('/:id', async (req, res, next) => {
   try {
     const videoId = req.params.id
@@ -37,6 +55,8 @@ router.get('/:id', async (req, res, next) => {
     next(err)
   }
 })
+
+type Cursor = { uploaded_at: string; id: number | string }
 
 const DEFAULT_LIMIT = 30
 const MAX_LIMIT = 100
@@ -67,6 +87,22 @@ function decodeCursor(encoded: string): Cursor | null {
   }
 }
 
+// limit (default 30, clamped to 1..MAX_LIMIT) and optional cursor.
+// Returns null when the cursor is malformed.
+function parsePageQuery(query: Record<string, unknown>) {
+  const parsedLimit = Number.parseInt(String(query.limit ?? ''), 10)
+  const limit = Number.isNaN(parsedLimit)
+    ? DEFAULT_LIMIT
+    : Math.min(Math.max(parsedLimit, 1), MAX_LIMIT)
+
+  let cursor: Cursor | null = null
+  if (typeof query.cursor === 'string' && query.cursor !== '') {
+    cursor = decodeCursor(query.cursor)
+    if (!cursor) return null
+  }
+  return { limit, cursor }
+}
+
 // GET /api/v1/photo/single/:photoId  one photo (for direct links / lightbox)
 router.get('/single/:photoId', async (req, res, next) => {
   try {
@@ -87,22 +123,14 @@ router.get('/improv/:id', async (req, res, next) => {
   try {
     const userId = req.params.id
 
-    // limit: default 30, clamped to 1..MAX_LIMIT
-    const parsedLimit = Number.parseInt(String(req.query.limit ?? ''), 10)
-    const limit = Number.isNaN(parsedLimit)
-      ? DEFAULT_LIMIT
-      : Math.min(Math.max(parsedLimit, 1), MAX_LIMIT)
+    const page = parsePageQuery(req.query)
+    if (!page) return res.status(400).json({ error: 'Invalid cursor' })
 
-    // cursor: optional, omitted on the first request
-    let cursor: Cursor | null = null
-    if (typeof req.query.cursor === 'string' && req.query.cursor !== '') {
-      cursor = decodeCursor(req.query.cursor)
-      if (!cursor) {
-        return res.status(400).json({ error: 'Invalid cursor' })
-      }
-    }
-
-    const { items, nextCursor } = await getPhotoByUserId(userId, limit, cursor)
+    const { items, nextCursor } = await getPhotoByUserId(
+      userId,
+      page.limit,
+      page.cursor,
+    )
 
     res.json({
       items,

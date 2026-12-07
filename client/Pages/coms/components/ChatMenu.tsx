@@ -1,157 +1,93 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
 import {
-  IoEllipsisHorizontal,
   IoPersonAddOutline,
-  IoTrashOutline,
-  IoPeopleOutline,
   IoCloseOutline,
   IoPersonRemoveOutline,
 } from 'react-icons/io5'
-import type { ChatMember } from '@/client/apis/messagesapi'
+import { FaCrown } from 'react-icons/fa6'
+import { Link } from 'react-router'
 import { useGetFollowing } from '@/client/hooks/useFollow'
-import {
-  useAddChatMembers,
-  useLeaveChat,
-  useRemoveChatMember,
-} from '@/client/hooks/useChat'
+import { useAddChatMembers, useRemoveChatMember } from '@/client/hooks/useChat'
+import type { FollowRow } from '@/client/models/follow'
+import type { ChatMember } from '@/client/models/chat'
 
-interface Props {
+/** Chat header button that opens the "Add people" panel. */
+export function AddPeopleButton({
+  chatId,
+  members,
+  myId,
+  className = '',
+}: {
   chatId: string
-  title: string
   members: ChatMember[] // everyone in the chat, including you
   myId: number | undefined
-}
-
-type Panel = null | 'menu' | 'add' | 'members'
-
-// A follows row joined with profiledata (see getFollowingById on the server)
-interface FollowRow {
-  id: number
-  following_user_id?: number
-  name: string
-  pfp: string | null
-}
-
-/** The "⋯" button in the chat header: add people, see members, delete chat. */
-export function ChatMenu({ chatId, title, members, myId }: Props) {
-  const [panel, setPanel] = useState<Panel>(null)
+  className?: string
+}) {
+  const [open, setOpen] = useState(false)
   const boxRef = useRef<HTMLDivElement>(null)
 
   // Close on outside click or Escape
   useEffect(() => {
-    if (!panel) return
+    if (!open) return
     const onDown = (e: MouseEvent) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node))
-        setPanel(null)
+        setOpen(false)
     }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPanel(null)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('keydown', onKey)
     }
-  }, [panel])
-
-  const navigate = useNavigate()
-  const leaveChat = useLeaveChat()
-
-  function deleteChat() {
-    setPanel(null)
-    const ok = window.confirm(
-      `Delete "${title}"? You'll leave the chat. Everyone else keeps it and its messages.`,
-    )
-    if (!ok) return
-    leaveChat.mutate(chatId, {
-      onSuccess: () => navigate('/coms'),
-      onError: (err) => window.alert(err.message),
-    })
-  }
-
-  const item =
-    'flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm transition cursor-pointer'
+  }, [open])
 
   return (
-    <div ref={boxRef} className="relative ml-auto">
+    <div ref={boxRef} className="relative shrink-0">
       <button
         type="button"
-        onClick={() => setPanel((p) => (p ? null : 'menu'))}
-        aria-label="Chat options"
-        aria-haspopup="menu"
-        aria-expanded={panel != null}
-        className={`p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition cursor-pointer ${
-          panel ? 'bg-white/10 text-white' : ''
-        }`}
+        onClick={() => setOpen((o) => !o)}
+        aria-label="Add people"
+        title="Add people"
+        aria-expanded={open}
+        className={`${className} ${open ? 'bg-white/10 text-white' : ''}`}
       >
-        <IoEllipsisHorizontal size={20} />
+        <IoPersonAddOutline size={20} />
       </button>
 
-      {panel === 'menu' && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full mt-1 z-30 w-48 overflow-hidden rounded-lg border border-white/10 bg-zinc-900 p-1 shadow-xl shadow-black/50"
-        >
-          <button
-            role="menuitem"
-            onClick={() => setPanel('add')}
-            className={`${item} text-zinc-200 hover:bg-white/10`}
-          >
-            <IoPersonAddOutline size={16} />
-            Add people
-          </button>
-          <button
-            role="menuitem"
-            onClick={() => setPanel('members')}
-            className={`${item} text-zinc-200 hover:bg-white/10`}
-          >
-            <IoPeopleOutline size={16} />
-            Members ({members.length})
-          </button>
-          <button
-            role="menuitem"
-            onClick={deleteChat}
-            disabled={leaveChat.isPending}
-            className={`${item} text-red-400 hover:bg-red-500/10`}
-          >
-            <IoTrashOutline size={16} />
-            Delete chat
-          </button>
-        </div>
-      )}
-
-      {panel === 'add' && (
+      {open && (
         <AddPeople
           chatId={chatId}
           members={members}
           myId={myId}
-          onClose={() => setPanel(null)}
-        />
-      )}
-
-      {panel === 'members' && (
-        <Members
-          chatId={chatId}
-          members={members}
-          myId={myId}
-          onClose={() => setPanel(null)}
+          onClose={() => setOpen(false)}
         />
       )}
     </div>
   )
 }
 
+type Placement = 'below' | 'above'
+
 function PanelShell({
   title,
   onClose,
+  placement = 'below',
   children,
 }: {
   title: string
   onClose: () => void
+  placement?: Placement
   children: React.ReactNode
 }) {
+  const position =
+    placement === 'above'
+      ? 'left-0 bottom-full mb-2 w-full'
+      : 'right-0 top-full mt-1 w-72'
   return (
-    <div className="absolute right-0 top-full mt-1 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-white/10 bg-zinc-900 p-3 shadow-xl shadow-black/50">
+    <div
+      className={`absolute ${position} z-30 max-w-[calc(100vw-2rem)] rounded-lg border border-white/10 bg-zinc-900 p-3 shadow-xl shadow-black/50`}
+    >
       <div className="mb-2 flex items-center justify-between">
         <p className="font-semibold">{title}</p>
         <button
@@ -168,34 +104,68 @@ function PanelShell({
   )
 }
 
-function Avatar({ member }: { member: { name: string; pfp: string | null } }) {
+function Avatar({
+  member,
+  size = 'w-8',
+}: {
+  member: { name: string; pfp: string | null }
+  size?: string
+}) {
   return member.pfp ? (
     <img
       src={member.pfp}
       alt=""
-      className="w-8 aspect-square rounded-full object-cover shrink-0"
+      className={`${size} aspect-square rounded-full object-cover shrink-0`}
     />
   ) : (
-    <div className="w-8 aspect-square rounded-full bg-zinc-700 flex items-center justify-center text-xs uppercase shrink-0">
+    <div
+      className={`${size} aspect-square rounded-full bg-zinc-700 flex items-center justify-center text-xs uppercase shrink-0`}
+    >
       {member.name?.[0] ?? '?'}
     </div>
   )
 }
 
-/** Member list; the chat's creator gets a remove button next to everyone else. */
-function Members({
+/**
+ * Right-hand "Members — N" column: everyone in the chat, a crown on the
+ * creator, remove buttons for the creator, and an invite button at the bottom.
+ */
+export function MemberList({
   chatId,
   members,
   myId,
-  onClose,
 }: {
   chatId: string
   members: ChatMember[]
   myId: number | undefined
-  onClose: () => void
 }) {
   const removeMember = useRemoveChatMember(chatId)
   const iAmCreator = members.some((m) => m.id === myId && m.is_creator)
+  const [inviting, setInviting] = useState(false)
+  const inviteRef = useRef<HTMLDivElement>(null)
+
+  // close the invite panel on outside click or Escape
+  useEffect(() => {
+    if (!inviting) return
+    const onDown = (e: MouseEvent) => {
+      if (inviteRef.current && !inviteRef.current.contains(e.target as Node))
+        setInviting(false)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setInviting(false)
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [inviting])
+
+  // creator first, then alphabetical
+  const sorted = [...members].sort(
+    (a, b) =>
+      Number(!!b.is_creator) - Number(!!a.is_creator) ||
+      (a.name ?? '').localeCompare(b.name ?? ''),
+  )
 
   function remove(member: ChatMember) {
     const ok = window.confirm(
@@ -205,23 +175,34 @@ function Members({
   }
 
   return (
-    <PanelShell title={`Members (${members.length})`} onClose={onClose}>
-      <ul className="flex flex-col gap-1">
-        {members.map((m) => (
-          <li key={m.id} className="flex items-center gap-1">
+    <div className="flex h-full flex-col p-4">
+      <p className="mb-2 px-2 text-sm font-semibold text-zinc-400">
+        Members — {members.length}
+      </p>
+
+      <ul className="flex-1 overflow-auto flex flex-col gap-0.5 scrollbar-thin scrollbar-thumb-zinc-700 scrollbar-track-transparent">
+        {sorted.map((m) => (
+          <li
+            key={m.id}
+            className="group flex items-center rounded-lg hover:bg-white/5"
+          >
             <Link
               to={`/profile/${m.id}`}
-              className="flex min-w-0 flex-1 items-center gap-3 rounded-md p-1.5 hover:bg-white/5"
+              className="flex min-w-0 flex-1 items-center gap-3 px-2 py-1.5"
             >
-              <Avatar member={m} />
-              <span className="truncate">
+              <Avatar member={m} size="w-10" />
+              <span className="truncate text-zinc-400 group-hover:text-white transition-colors">
                 {m.name}
-                {m.id === myId && <span className="text-zinc-500"> (you)</span>}
               </span>
+              {m.id === myId && (
+                <span className="shrink-0 text-xs text-zinc-600">you</span>
+              )}
               {m.is_creator && (
-                <span className="ml-auto shrink-0 text-xs text-zinc-500">
-                  Creator
-                </span>
+                <FaCrown
+                  className="shrink-0 text-yellow-500"
+                  size={14}
+                  title="Chat creator"
+                />
               )}
             </Link>
             {iAmCreator && m.id !== myId && (
@@ -231,7 +212,7 @@ function Members({
                 disabled={removeMember.isPending}
                 aria-label={`Remove ${m.name}`}
                 title="Remove from chat"
-                className="shrink-0 rounded-md p-1.5 text-zinc-400 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-50 cursor-pointer"
+                className="mr-1 shrink-0 rounded-md p-1.5 text-zinc-400 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-50 cursor-pointer transition"
               >
                 <IoPersonRemoveOutline size={16} />
               </button>
@@ -241,11 +222,32 @@ function Members({
       </ul>
 
       {removeMember.isError && (
-        <p role="alert" className="mt-2 text-sm text-red-400">
+        <p role="alert" className="mt-2 px-2 text-sm text-red-400">
           {removeMember.error.message}
         </p>
       )}
-    </PanelShell>
+
+      <div ref={inviteRef} className="relative mt-4">
+        <button
+          type="button"
+          onClick={() => setInviting((v) => !v)}
+          aria-expanded={inviting}
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-zinc-900 px-3 py-2.5 text-zinc-200 hover:bg-zinc-800 transition cursor-pointer"
+        >
+          <IoPersonAddOutline size={18} />
+          Invite to chat
+        </button>
+        {inviting && (
+          <AddPeople
+            chatId={chatId}
+            members={members}
+            myId={myId}
+            placement="above"
+            onClose={() => setInviting(false)}
+          />
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -255,11 +257,13 @@ function AddPeople({
   members,
   myId,
   onClose,
+  placement,
 }: {
   chatId: string
   members: ChatMember[]
   myId: number | undefined
   onClose: () => void
+  placement?: Placement
 }) {
   const { data: following, isPending } = useGetFollowing(myId, myId != null)
   const addMembers = useAddChatMembers(chatId)
@@ -292,7 +296,7 @@ function AddPeople({
   }
 
   return (
-    <PanelShell title="Add people" onClose={onClose}>
+    <PanelShell title="Add people" onClose={onClose} placement={placement}>
       {isPending && <p className="text-sm text-zinc-400">Loading…</p>}
 
       {!isPending && candidates.length === 0 && (

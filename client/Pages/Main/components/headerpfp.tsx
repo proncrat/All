@@ -7,6 +7,7 @@ import { RxAvatar } from 'react-icons/rx'
 import { FiLogOut } from 'react-icons/fi'
 
 import { useSession, signOut } from '@/lib/auth'
+import { useFetchId } from '@/client/hooks/useId'
 
 // small footer links, edit routes/labels here
 const FOOTER_LINKS = [
@@ -28,6 +29,9 @@ export function Headerpfp({
   const inSidebar = placement === 'sidebar'
   const { data: session, isPending } = useSession()
   const location = useLocation()
+  // profiles are routed by profiledata id, not the auth user id
+  const { data: idData } = useFetchId()
+  const profileId = idData.userid
 
   const [isOpen, setIsOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -138,9 +142,19 @@ export function Headerpfp({
               />
               <div className="min-w-0">
                 <p className="truncate font-medium">{displayName}</p>
-                {handle && (
-                  <p className="truncate text-sm text-zinc-400">@{handle}</p>
-                )}
+                {handle &&
+                  (profileId != null ? (
+                    <Link
+                      to={`/profile/${profileId}`}
+                      role="menuitem"
+                      title="Go to your profile"
+                      className="block truncate text-sm text-zinc-400 transition-colors hover:text-white hover:underline focus-visible:text-white focus-visible:underline focus-visible:outline-none"
+                    >
+                      @{handle}
+                    </Link>
+                  ) : (
+                    <p className="truncate text-sm text-zinc-400">@{handle}</p>
+                  ))}
               </div>
             </div>
           )}

@@ -13,11 +13,11 @@ import {
 } from 'lucide-react'
 import { usePlaylist, usePlaylistMutations } from '@/client/hooks/useplaylists'
 import { useLibrary } from '@/client/hooks/usereactions'
-import type { Playlist, PlaylistItem } from '@/client/apis/playlistsapi'
 import { usePlayer } from '../Main/PlayerContext'
 import { Spinner } from '../Util/SpinnerBox'
 import { hrefFor, timeAgo, toSong } from '../Library/items'
 import { Modal, PLAYLIST_TYPES, PlaylistForm } from './components'
+import type { Playlist, PlaylistItem } from '@/client/models/playlist'
 
 const typeInfo = (t: Playlist['type']) =>
   PLAYLIST_TYPES.find((p) => p.type === t)!

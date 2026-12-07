@@ -1,4 +1,5 @@
 import request from 'superagent'
+import type { ChatMember } from '@/client/models/chat'
 const rootURL = new URL(`/api/v1`, document.baseURI)
 
 export async function sendMessage(message) {
@@ -17,21 +18,6 @@ export async function editMessage(data) {
   const requestURL = request.put(`${rootURL}/coms`)
   const response = await requestURL.send(data)
   return response.body
-}
-
-export interface ChatMember {
-  id: number
-  name: string
-  pfp: string | null
-  link_id: string
-  is_creator?: boolean // only on the members endpoint
-}
-
-export interface ChatSummary {
-  chatid: number
-  name: string | null
-  members: ChatMember[] // everyone except you
-  last_message_id: number | null
 }
 
 /** Pulls the server's { message } out of a failed request. */

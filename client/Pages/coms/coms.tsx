@@ -2,10 +2,10 @@ import { useChats, Usesessionid, useUserData } from '@/client/hooks'
 import { useSession } from '@/lib/auth'
 import { NavLink, Outlet, useNavigate, useParams } from 'react-router'
 import { useChatUpdates, useLeaveChat } from '@/client/hooks/useChat'
-import type { ChatSummary } from '@/client/apis/messagesapi'
 import { ChatAvatar, chatTitle } from './components/ChatAvatar'
 import { useNthParent } from '../Util/call/Context'
 import { RxCross1 } from 'react-icons/rx'
+import type { ChatSummary } from '@/client/models/chat'
 
 // same outer shape as a real chat card, so nothing jumps when data arrives
 function ChatSkeleton({ nameWidth }: { nameWidth: string }) {

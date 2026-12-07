@@ -1,10 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  deleteStudioItem,
-  getStudio,
-  updateStudioItem,
-  type StudioType,
-} from '../apis/studioapi'
+import { deleteStudioItem, getStudio, updateStudioItem } from '../apis/studioapi'
+import type { StudioType } from '@/client/models/studio'
 
 export function useStudio(enabled = true) {
   return useQuery({

@@ -1,8 +1,8 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { Disc3, ImagePlus, Plus } from 'lucide-react'
-import type { Album, AlbumInput, AlbumSummary } from '@/client/apis/albumsapi'
 import { useObjectUrl } from '../Post/components/uploadui'
+import type { Album, AlbumInput, AlbumSummary } from '@/client/models/album'
 
 const field =
   'w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm outline-none transition-colors placeholder:text-white/30 focus:border-white/40'

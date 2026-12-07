@@ -6,8 +6,8 @@ import { FaChevronCircleDown, FaChevronCircleUp } from 'react-icons/fa'
 import { IoVideocam, IoVideocamOff } from 'react-icons/io5'
 import { LuScreenShare, LuScreenShareOff } from 'react-icons/lu'
 import { useSession } from '@/lib/auth'
-import type { ChatMember } from '@/client/apis/messagesapi'
 import { useActiveCall } from '../../Util/call/Context'
+import type { ChatMember } from '@/client/models/chat'
 
 /**
  * A <video> bound to a MediaStream. Always muted: call audio plays through

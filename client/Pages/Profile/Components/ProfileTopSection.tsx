@@ -32,23 +32,13 @@ function ProfileTopSection({ data, isPending, isError, error, isSuccess }) {
     )
   }
 
+  // The server takes the follower from the session; only send the target
   async function follow() {
-    const thedata = {
-      following_user_id: data.id,
-      followed_user_id: userId,
-      created_at: new Date(),
-    }
-
-    await addFollow.mutateAsync(thedata)
+    await addFollow.mutateAsync({ following_user_id: data.id })
   }
 
   async function unfollow() {
-    const thedata = {
-      following_user_id: data.id,
-      followed_user_id: userId,
-    }
-
-    await unFollow.mutateAsync(thedata)
+    await unFollow.mutateAsync({ following_user_id: data.id })
   }
 
   if (isError) {

@@ -7,7 +7,7 @@ import {
   Video,
   type LucideIcon,
 } from 'lucide-react'
-import type { StudioType } from '@/client/apis/studioapi'
+import type { StudioType } from '@/client/models/studio'
 
 export const TYPE_META: Record<
   StudioType,

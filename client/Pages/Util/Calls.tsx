@@ -448,7 +448,7 @@ export function CallingStuffs({ callrequest, callcleanup, children }) {
     endCallLocally()
   }
 
-  async function SendCall(id) {
+  async function SendCall(id, video = false) {
     setotherID(id)
     setotherLeft(false)
     setconnectionStatus('Calling')
@@ -456,6 +456,8 @@ export function CallingStuffs({ callrequest, callcleanup, children }) {
     setinCall(true)
     const myClientId = session?.user.id
     const sdp = await startCall()
+    // video call: the camera slot exists once startCall built the connection
+    if (video && sdp) toggleCam()
     //My vclient id :oiZ6VbOZbNaN1zbtNqk0pubBRyvkq2hS
     //Bros client id : rztLnolAoFGAaevREVdZcUgsv7GXVlEq
     sendCallRequest(
@@ -469,7 +471,7 @@ export function CallingStuffs({ callrequest, callcleanup, children }) {
 
   useEffect(() => {
     if (callrequest) {
-      SendCall(callrequest.userId)
+      SendCall(callrequest.userId, !!callrequest.video)
       setotherusername(callrequest.name)
     }
   }, [callrequest])

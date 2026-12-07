@@ -7,14 +7,7 @@ import {
 } from 'react-icons/io5'
 import { useState, useRef, useEffect } from 'react'
 import { useDeleteMessage, useEditMessage } from '@/client/hooks/usemessages'
-
-/** What the send box needs to know about the message being replied to. */
-export interface ReplyTarget {
-  id: number
-  name: string
-  text: string
-  type: string
-}
+import type { ReplyTarget } from '@/client/models/chat'
 
 /** Short one-line preview of a message's content. */
 export function replyPreview(type: string | null, text: string | null) {

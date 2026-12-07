@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useUpdateProfile } from '@/client/hooks/useCustomize'
 
 import { FiPlus, FiTrash2 } from 'react-icons/fi'
+import type { CustomizeData, LinkItem } from '@/client/models/profile'
 
-export type LinkItem = { name: string; link: string }
 
 const MAX_LINKS = 10
 
@@ -89,15 +89,6 @@ export function LinksEditor({
 
 type ImageField = 'pfp' | 'bg' | 'banner'
 
-export interface CustomizeData {
-  name: string
-  describe: string | null
-  description: string | null
-  links: string | LinkItem[] | null
-  pfp: string | null
-  bg: string | null
-  banner: string | null
-}
 
 // SQLite returns the json column as a string, Postgres as an array
 function parseLinks(raw: CustomizeData['links']): LinkItem[] {

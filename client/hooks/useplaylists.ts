@@ -1,19 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  addToPlaylist,
-  createPlaylist,
-  deletePlaylist,
-  getMyPlaylists,
-  getPlaylist,
-  getPlaylistsContaining,
-  getUserPlaylists,
-  removeFromPlaylist,
-  updatePlaylist,
-  type NewPlaylist,
-  type Playlist,
-  type PlaylistChanges,
-  type PlaylistTarget,
-} from '../apis/playlistsapi'
+import { addToPlaylist, createPlaylist, deletePlaylist, getMyPlaylists, getPlaylist, getPlaylistsContaining, getUserPlaylists, removeFromPlaylist, updatePlaylist } from '../apis/playlistsapi'
+import type {
+  NewPlaylist,
+  Playlist,
+  PlaylistChanges,
+  PlaylistTarget,
+} from '@/client/models/playlist'
 
 /** Every playlist query starts with 'playlists', so one invalidation covers all. */
 const KEY = 'playlists'

@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ListMusic, Plus } from 'lucide-react'
 import { useMyPlaylists } from '@/client/hooks/useplaylists'
-import type { PlaylistTarget } from '@/client/apis/playlistsapi'
 import { Spinner } from '../Util/SpinnerBox'
 import {
   CreatePlaylistModal,
   PLAYLIST_TYPES,
   PlaylistGrid,
 } from '../Playlist/components'
+import type { PlaylistTarget } from '@/client/models/playlist'
 
 export function PlaylistsTab() {
   const [filter, setFilter] = useState<PlaylistTarget | 'all'>('all')

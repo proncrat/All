@@ -1,5 +1,5 @@
-import type { LibraryItem } from '@/client/apis/reactionsapi'
-import type { Song } from '../Main/PlayerContext'
+import type { LibraryItem } from '@/client/models/reaction'
+import type { Song } from '@/client/models/player'
 
 type CardItem = Pick<
   LibraryItem,

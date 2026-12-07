@@ -17,9 +17,9 @@ import {
 } from 'lucide-react'
 import { useSession } from '@/lib/auth'
 import { useDeleteStudioItems, useStudio } from '@/client/hooks/useStudio'
-import type { StudioItem, StudioType } from '@/client/apis/studioapi'
 import { EditDialog, DeleteDialog } from './StudioDialogs'
 import { TYPE_META, TYPE_ORDER, itemKey } from './studioMeta'
+import type { StudioItem, StudioType } from '@/client/models/studio'
 
 type SortKey = 'date' | 'title' | 'views' | 'likes' | 'comments'
 type Tab = 'all' | StudioType

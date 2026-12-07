@@ -3,18 +3,12 @@ import { Link, NavLink } from 'react-router'
 import { IoChevronDown, IoPeopleOutline } from 'react-icons/io5'
 import { useFetchId } from '@/client/hooks/useId'
 import { useGetFollowing } from '@/client/hooks/useFollow'
-
-export interface FollowedPerson {
-  id: number
-  name: string
-  username: string | null
-  pfp: string | null
-}
+import type { FollowedPerson, FollowRow } from '@/client/models/follow'
 
 /** follows rows are joined with profiledata; following_user_id is the followed profile */
 export function toFollowedPeople(rows: unknown): FollowedPerson[] {
   if (!Array.isArray(rows)) return []
-  return rows.map((r) => ({
+  return (rows as FollowRow[]).map((r) => ({
     id: Number(r.following_user_id ?? r.id),
     name: r.name,
     username: r.username ?? null,

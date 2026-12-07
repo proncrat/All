@@ -3,7 +3,7 @@ import { Spinner } from '@/client/Pages/Util/SpinnerBox'
 import { useProfileReposts } from '@/client/hooks/usereactions'
 import { Card } from '@/client/Pages/Library/Library'
 import { PostCard } from '../posts/components/Post'
-import type { LibraryItem, ReactionTarget } from '@/client/apis/reactionsapi'
+import type { LibraryItem, ReactionTarget } from '@/client/models/reaction'
 
 const LABELS: Record<ReactionTarget, string> = {
   video: 'videos',

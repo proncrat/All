@@ -1,14 +1,8 @@
 import request from 'superagent'
-import type { Vote } from './reactionsapi'
+import type { NewComment } from '@/client/models/comment'
+import type { Vote } from '@/client/models/reaction'
 
 const rootURL = new URL(`/api/v1/comments`, document.baseURI)
-
-export interface NewComment {
-  link_type: string
-  link_id: string | number
-  body_text: string
-  parent_id?: number | null
-}
 
 export async function addComment(comment: NewComment) {
   const response = await request

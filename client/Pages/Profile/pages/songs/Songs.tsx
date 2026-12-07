@@ -1,7 +1,8 @@
 import { Link, useParams } from 'react-router'
 import { useUserData } from '@/client/hooks'
-import { usePlayer, type Song } from '@/client/Pages/Main/PlayerContext'
+import { usePlayer } from '@/client/Pages/Main/PlayerContext'
 import { Spinner } from '@/client/Pages/Util/SpinnerBox'
+import type { Song } from '@/client/models/player'
 
 const PlayIcon = () => (
   <svg viewBox="0 0 24 24" className="h-5 w-5 fill-white">

@@ -13,7 +13,7 @@ import { useNavigate } from 'react-router'
 import { AddToPlaylistModal } from '../Playlist/AddToPlaylist'
 import { useSession } from '@/lib/auth'
 import { useReactions } from '@/client/hooks/usereactions'
-import type { ReactionTarget, Vote } from '@/client/apis/reactionsapi'
+import type { ReactionTarget, Vote } from '@/client/models/reaction'
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('en', {

@@ -16,25 +16,8 @@ import {
   useLayoutEffect,
 } from 'react'
 import { createPortal } from 'react-dom'
+import type { Photo } from '@/client/models/photo'
 
-type Photo = {
-  id: string | number
-  url: string
-  thumburl: string
-  describe?: string
-  // who posted it
-  handle?: string
-  avatar?: string
-  date?: string
-  // optional reaction data from your API
-  likes?: number
-  dislikes?: number
-  vote?: 'like' | 'dislike' | null
-  reposts?: number
-  saves?: number
-  reposted?: boolean
-  saved?: boolean
-}
 
 const formatDate = (d: string | Date) =>
   new Date(d).toLocaleDateString(undefined, {

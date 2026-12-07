@@ -1,4 +1,4 @@
-import type { ChatMember, ChatSummary } from '@/client/apis/messagesapi'
+import type { ChatMember, ChatSummary } from '@/client/models/chat'
 
 /** Custom name, else the other members' names, else "Only you". */
 export function chatTitle(chat: Pick<ChatSummary, 'name' | 'members'>) {

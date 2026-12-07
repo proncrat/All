@@ -12,3 +12,11 @@ export interface videos {
   thumbnail_link: string
   author: string
 }
+
+/** What the watch player needs from a video (GET /api/v1/video/:id). */
+export interface VideoData {
+  video_link: string
+  name: string
+  thumbnail_link?: string | null
+  username?: string
+}

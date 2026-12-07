@@ -1,15 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  getLibrary,
-  getProfileReposts,
-  getMyReactions,
-  getReactions,
-  setFlag,
-  setVote,
-  type ReactionSummary,
-  type ReactionTarget,
-  type Vote,
-} from '../apis/reactionsapi'
+import { getLibrary, getProfileReposts, getMyReactions, getReactions, setFlag, setVote } from '../apis/reactionsapi'
+import type {
+  ReactionSummary,
+  ReactionTarget,
+  Vote,
+} from '@/client/models/reaction'
 
 type Action =
   | { kind: 'vote'; vote: Vote | null }

@@ -1,4 +1,5 @@
 import request from 'superagent'
+import type { GetPhotosParams, PhotosPage } from '@/client/models/photo'
 const rootURL = new URL(`/api/v1`, document.baseURI)
 
 export async function sendPhoto(data) {
@@ -11,25 +12,6 @@ export async function deletePhoto(data) {
   const requestURL = request.delete(`${rootURL}/photo`)
   const response = await requestURL.send(data)
   return response.body
-}
-
-export interface Photo {
-  id: string | number
-  user_id: string
-  created_at: string
-  // ...your other columns
-}
-
-export interface PhotosPage {
-  items: Photo[]
-  nextCursor: string | null
-}
-
-interface GetPhotosParams {
-  user_id: string
-  limit?: number
-  cursor?: string | null
-  finger?: string
 }
 
 export async function getPhotos({

@@ -7,6 +7,7 @@ import {
   getProfileHome,
   getPostsByUser,
   getProfile,
+  getProfileStats,
   getSongsByUser,
   getVideosByUser,
 } from '../database'
@@ -112,6 +113,17 @@ router.get('/:id/songs', async (req, res, next) => {
     if (data == null) {
       return res.status(404).send('Nothing there')
     }
+    res.json(data)
+  } catch (err) {
+    next(err)
+  }
+})
+
+// GET /api/v1/profile/:id/stats  join date + how many of each thing they've posted
+router.get('/:id/stats', async (req, res, next) => {
+  try {
+    const data = await getProfileStats(req.params.id)
+    if (!data) return res.status(404).json({ error: 'Profile not found' })
     res.json(data)
   } catch (err) {
     next(err)

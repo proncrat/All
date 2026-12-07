@@ -1,14 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  createAlbum,
-  deleteAlbum,
-  getAlbum,
-  getUserAlbums,
-  setAlbumTracks,
-  updateAlbum,
-  type Album,
-  type AlbumInput,
-} from '../apis/albumsapi'
+import { createAlbum, deleteAlbum, getAlbum, getUserAlbums, setAlbumTracks, updateAlbum } from '../apis/albumsapi'
+import type { Album, AlbumInput } from '@/client/models/album'
 
 /** Every album query starts with 'albums', so one invalidation covers all. */
 const KEY = 'albums'

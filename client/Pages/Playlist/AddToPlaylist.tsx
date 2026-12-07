@@ -5,9 +5,9 @@ import {
   usePlaylistMutations,
   usePlaylistsContaining,
 } from '@/client/hooks/useplaylists'
-import type { PlaylistTarget } from '@/client/apis/playlistsapi'
 import { Spinner } from '../Util/SpinnerBox'
 import { Modal, PLAYLIST_TYPES, PlaylistForm } from './components'
+import type { PlaylistTarget } from '@/client/models/playlist'
 
 /**
  * Lists the viewer's playlists of the item's type with a toggle for each,

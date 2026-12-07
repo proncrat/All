@@ -1,6 +1,6 @@
 import { signIn } from '@/lib/auth'
 import { useId, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { FaEye, FaEyeSlash } from 'react-icons/fa6'
 
 type FieldErrors = { email?: string; password?: string }
@@ -10,6 +10,11 @@ export function SignInForm() {
   const [showPassword, setShowPassword] = useState(false)
   const [formError, setFormError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const [params] = useSearchParams()
+  // only allow same-site paths, so ?redirect= can't bounce to another site
+  const redirect = params.get('redirect') ?? ''
+  const callbackURL =
+    redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/'
 
   const emailId = useId()
   const passwordId = useId()
@@ -36,7 +41,7 @@ export function SignInForm() {
 
     setIsLoading(true)
     await signIn.email(
-      { email, password, rememberMe, callbackURL: '/' },
+      { email, password, rememberMe, callbackURL },
       {
         onError: (ctx) => {
           setIsLoading(false)

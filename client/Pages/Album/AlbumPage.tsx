@@ -13,11 +13,13 @@ import {
 } from 'lucide-react'
 import { useAlbum, useAlbumMutations } from '@/client/hooks/usealbums'
 import { useUserData } from '@/client/hooks'
-import type { Album, AlbumTrack } from '@/client/apis/albumsapi'
-import { usePlayer, type Song } from '../Main/PlayerContext'
+import { usePlayer } from '../Main/PlayerContext'
 import { Spinner } from '../Util/SpinnerBox'
 import { Modal } from '../Playlist/components'
 import { AlbumCover, AlbumForm, formatRelease } from './components'
+import type { Album, AlbumTrack } from '@/client/models/album'
+import type { Song } from '@/client/models/player'
+import type { UserSong } from '@/client/models/song'
 
 const toSong = (t: AlbumTrack): Song => ({
   id: t.id,
@@ -151,15 +153,6 @@ function TrackRow({
 /* Add songs                                                           */
 /* ------------------------------------------------------------------ */
 
-interface OwnSong {
-  id: number
-  name: string
-  runtime: string
-  cover: string | null
-  album_id: number | null
-  album_title: string | null
-}
-
 function AddSongsModal({
   album,
   onClose,
@@ -171,7 +164,7 @@ function AddSongsModal({
   const { setTracks } = useAlbumMutations()
   const ids = album.tracks.map((t) => t.id)
   const inAlbum = new Set(ids)
-  const songs = (data ?? []) as OwnSong[]
+  const songs = (data ?? []) as UserSong[]
 
   const toggle = (id: number) =>
     setTracks.mutate({

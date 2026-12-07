@@ -127,8 +127,41 @@ function ProfileHeader() {
     { text: 'About', link: 'about' },
   ]
 
+  // Detect when the bar is pinned: its viewport top equals its sticky `top`.
+  const barRef = useRef<HTMLDivElement>(null)
+  const [stuck, setStuck] = useState(false)
+
+  useEffect(() => {
+    const el = barRef.current
+    if (!el) return
+    let raf = 0
+    const check = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const stickyTop = parseFloat(getComputedStyle(el).top) || 0
+        setStuck(el.getBoundingClientRect().top <= stickyTop + 1)
+      })
+    }
+    check()
+    // capture: catches scrolls from any scroll container, not just window
+    document.addEventListener('scroll', check, { passive: true, capture: true })
+    window.addEventListener('resize', check)
+    // the sticky `top` animates when the main header hides/shows
+    el.addEventListener('transitionend', check)
+    return () => {
+      cancelAnimationFrame(raf)
+      document.removeEventListener('scroll', check, { capture: true })
+      window.removeEventListener('resize', check)
+      el.removeEventListener('transitionend', check)
+    }
+  }, [])
+
   return (
-    <div className="sticky top-[48px] z-60 pb-2backdrop-blur-md bg-sidebar transition-[top] duration-300 max-md:[html[data-header-hidden=true]_&]:top-0 md:[html[data-header-layout=sidebar]_&]:top-0">
+    <div
+      ref={barRef}
+      data-stuck={stuck || undefined}
+      className="sticky top-12 z-60 pb-2 backdrop-blur-md bg-sidebar transition-[top] duration-300 max-md:[html[data-header-hidden=true]_&]:top-0 md:[html[data-header-layout=sidebar]_&]:top-0 before:absolute before:inset-0 before:-z-10 before:bg-black/50 before:opacity-0 before:transition-opacity before:duration-300 before:pointer-events-none data-stuck:before:opacity-100"
+    >
       <TabBar tabs={tabs} className="border-t border-t-zinc-800" />
       {inVideos && <TabBar tabs={VIDEO_TABS} />}
       {inMusic && <TabBar tabs={MUSIC_TABS} />}

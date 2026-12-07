@@ -41,6 +41,7 @@ import { PlaylistPage } from './Pages/Playlist/PlaylistPage'
 import { AlbumPage } from './Pages/Album/AlbumPage'
 import { Albums } from './Pages/Profile/pages/albums/Albums'
 import { Reposts } from './Pages/Profile/pages/reposts/Reposts'
+import { RequireAuth } from './Pages/Util/RequireAuth'
 
 const routes = createRoutesFromElements(
   <Route path="/" element={<App />}>
@@ -51,7 +52,6 @@ const routes = createRoutesFromElements(
     </Route>
     <Route path="/shortz" element={<Shortz />} />
     <Route path="/shortz/:id" element={<ShortPage />} />
-    <Route path="/post" element={<PostPage />} />
     <Route path="/signin" element={<SignInForm />} />
     <Route path="/signup" element={<SignUpForm />} />
     <Route path="/profile/" element={<ProfileLost />} />
@@ -77,9 +77,14 @@ const routes = createRoutesFromElements(
     </Route>
     <Route path="/search/" element={<SearchPage />} />
 
-    <Route path="/coms" element={<Coms />}>
-      <Route index element={<People />} />
-      <Route path=":id" element={<Messagebox />} />
+    {/* signed-in only */}
+    <Route element={<RequireAuth />}>
+      <Route path="/post" element={<PostPage />} />
+      <Route path="/library" element={<LibraryPage />} />
+      <Route path="/coms" element={<Coms />}>
+        <Route index element={<People />} />
+        <Route path=":id" element={<Messagebox />} />
+      </Route>
     </Route>
 
     <Route path="/video/:id" element={<Video />} />
@@ -90,7 +95,6 @@ const routes = createRoutesFromElements(
     <Route path="/help" element={<AboutHome />} />
     <Route path="/about" element={<AboutHome />} />
     <Route path="/market" element={<Market />} />
-    <Route path="/library" element={<LibraryPage />} />
     <Route path="/following" element={<FollowingPage />} />
     <Route path="/studio" element={<StudioPage />} />
     <Route path="/playlist/:id" element={<PlaylistPage />} />

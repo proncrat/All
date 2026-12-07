@@ -1,12 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  addComment,
-  deleteComment,
-  voteComment,
-  type NewComment,
-} from '../apis/commentsapi'
-import type { Vote } from '../apis/reactionsapi'
+import { addComment, deleteComment, voteComment } from '../apis/commentsapi'
 import type { comment } from '../models/comment'
+import type { NewComment } from '@/client/models/comment'
+import type { Vote } from '@/client/models/reaction'
 
 export function useAddComment() {
   const queryClient = useQueryClient()

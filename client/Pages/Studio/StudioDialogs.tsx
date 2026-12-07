@@ -1,8 +1,8 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { AlertTriangle, X } from 'lucide-react'
 import { useUpdateStudioItem } from '@/client/hooks/useStudio'
-import type { StudioItem, StudioType } from '@/client/apis/studioapi'
 import { TYPE_META, itemKey } from './studioMeta'
+import type { StudioItem, StudioType } from '@/client/models/studio'
 
 /** What the second field is called for each type. */
 const SECOND_FIELD: Record<StudioType, { label: string; multiline: boolean }> = {

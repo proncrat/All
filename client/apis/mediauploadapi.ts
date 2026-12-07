@@ -1,20 +1,12 @@
 import request from 'superagent'
+import type {
+  PostUploadResult,
+  ProgressFn,
+  SongUploadResult,
+  VideoUploadResult,
+} from '@/client/models/upload'
 
 const rootURL = new URL(`/api/v1/upload`, document.baseURI)
-
-export type ProgressFn = (percent: number) => void
-
-export interface VideoUploadResult {
-  id: number
-  video_link: string
-  thumbnail_link: string | null
-}
-
-export interface SongUploadResult {
-  id: number
-  url: string
-  cover: string | null
-}
 
 async function upload<T>(
   path: string,
@@ -46,11 +38,6 @@ export function uploadVideo(data: FormData, onProgress?: ProgressFn) {
 
 export function uploadSong(data: FormData, onProgress?: ProgressFn) {
   return upload<SongUploadResult>('song', data, onProgress)
-}
-
-export interface PostUploadResult {
-  id: number
-  images: string[]
 }
 
 export function uploadPost(data: FormData, onProgress?: ProgressFn) {

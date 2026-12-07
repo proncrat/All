@@ -10,42 +10,28 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useInfiniteScroll } from '../util/Infinitebok'
 import { Spinner } from '@/client/Pages/Util/SpinnerBox'
+import type { Photo } from '@/client/models/photo'
 
-//really should fully flesh out db and the types lol
-type Photo = {
-  id: string | number
-  url: string
-  thumburl: string
-  describe?: string
-  // who posted it
-  handle?: string
-  avatar?: string
-  date?: string
-  // optional reaction data from your API
-  likes?: number
-  dislikes?: number
-  vote?: 'like' | 'dislike' | null
-  reposts?: number
-  saves?: number
-  reposted?: boolean
-  saved?: boolean
-}
 
 const GRID_CLASS =
   'grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] my-3 mx-4 overflow-hidden rounded-xl'
 
 const PAGE_SIZE = 10
 
-function useUserPhotosInfinite(id: string | undefined) {
+function usePhotosInfinite(
+  queryKey: readonly unknown[],
+  endpoint: string | null,
+  pageSize: number,
+) {
   return useInfiniteQuery({
-    queryKey: ['userData', id, 'photos'],
+    queryKey,
     queryFn: async ({ pageParam }) => {
-      if (!id) throw new Error('ID is required') // Guard against undefined id
+      if (!endpoint) throw new Error('Endpoint is required')
 
-      const qs = new URLSearchParams({ limit: '6' })
+      const qs = new URLSearchParams({ limit: String(pageSize) })
       if (pageParam) qs.set('cursor', pageParam)
 
-      const res = await fetch(`/api/v1/photo/improv/${id}?${qs}`)
+      const res = await fetch(`${endpoint}?${qs}`)
       if (!res.ok) throw new Error('Could not load photos')
 
       return res.json() as Promise<{
@@ -55,7 +41,7 @@ function useUserPhotosInfinite(id: string | undefined) {
     },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
-    enabled: !!id,
+    enabled: !!endpoint,
   })
 }
 
@@ -76,6 +62,30 @@ function useSinglePhoto(photoId: string | null) {
 
 export function Photos() {
   const { id } = useParams()
+  return (
+    <PhotoGrid
+      queryKey={['userData', id, 'photos']}
+      endpoint={id ? `/api/v1/photo/improv/${id}` : null}
+      pageSize={6}
+    />
+  )
+}
+
+/**
+ * Infinite-scrolling photo grid with a URL-driven lightbox (?photo=<id>).
+ * `endpoint` must return `{ items, nextCursor }` and accept `limit`/`cursor`.
+ */
+export function PhotoGrid({
+  queryKey,
+  endpoint,
+  pageSize = PAGE_SIZE,
+  gridClassName = GRID_CLASS,
+}: {
+  queryKey: readonly unknown[]
+  endpoint: string | null
+  pageSize?: number
+  gridClassName?: string
+}) {
   const {
     data,
     isPending,
@@ -85,7 +95,7 @@ export function Photos() {
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
-  } = useUserPhotosInfinite(id)
+  } = usePhotosInfinite(queryKey, endpoint, pageSize)
 
   // Flatten pages into one array, so the grid and Lightbox work as before
   const photos = useMemo(
@@ -177,7 +187,7 @@ export function Photos() {
 
   return (
     <>
-      <ul className={GRID_CLASS}>
+      <ul className={gridClassName}>
         {photos.map((item, i) => (
           <li
             key={item.id}
